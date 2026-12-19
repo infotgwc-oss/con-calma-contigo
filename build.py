@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Genera la versión de pacientes (web app instalable) a partir de la app Body and Mindfulness.
+Uso: python3 build.py   ->  site/ (lo ejecuta el workflow de GitHub)
+No toca la app original: parte de una copia y falla si algún parche no encuentra su sitio."""
+import os, re, json, shutil, sys
+from PIL import Image
+
+SRC = 'full/app/src/main/assets/www'
+OUT = 'site'
+LOGO = '/tmp/isotipo-negro.png'
+import cairosvg
+cairosvg.svg2png(bytestring=open('isotipo.svg',encoding='utf-8').read().replace('#AAC811','#000000').encode(), write_to=LOGO, output_width=900)
+LIME = (170, 200, 17)          # #AAC811, verde de la marca
+HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
+THEME = '#11190f'; BG = '#11190f'
+VERSION = 'v1'
+
+if os.path.exists(OUT): shutil.rmtree(OUT)
+shutil.copytree(SRC, OUT)
+
+# ---------------------------------------------------------------- iconos
+def icon(size, scale, bg=LIME):
+    im = Image.new('RGBA', (size, size), bg + (255,))
+    lg = Image.open(LOGO).convert('RGBA')
+    bbox = lg.getbbox(); lg = lg.crop(bbox)
+    w = int(size * scale); h = int(lg.size[1] * w / lg.size[0])
+    lg = lg.resize((w, h), Image.LANCZOS)
+    im.alpha_composite(lg, ((size - w) // 2, (size - h) // 2))
+    return im.convert('RGB')
+icon(512, .62).save(f'{OUT}/icon-512.png')
+icon(512, .50).save(f'{OUT}/icon-512-maskable.png')
+icon(192, .62).save(f'{OUT}/icon-192.png')
+icon(180, .62).save(f'{OUT}/apple-touch-icon.png')
+shutil.copy(f'{OUT}/icon-192.png', f'{OUT}/icon.png')      # cabecera de la app
+if os.path.exists(f'{OUT}/logo.png'): os.remove(f'{OUT}/logo.png')
+
+# ---------------------------------------------------------------- index.html
+p = f'{OUT}/index.html'
+h = open(p, encoding='utf-8').read()
+
+def sub(old, new, count=1):
+    global h
+    n = h.count(old)
+    if n != count:
+        sys.exit(f'PARCHE NO ENCAJA ({n} veces, esperaba {count}): {old[:80]!r}')
+    h = h.replace(old, new)
+
+# imágenes de ejercicios que estaban en un servidor externo: ahora van dentro de la app
+for f in os.listdir('remote-img'):
+    assert not os.path.exists(f'{OUT}/img/{f}'), f
+    shutil.copy(f'remote-img/{f}', f'{OUT}/img/{f}')
+# cabecera, título, zoom permitido, manifest e iconos
+sub('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; '
+    'img-src \'self\' data: blob:; media-src \'self\' blob: https://jleiuojdkcsqhedsibza.supabase.co; font-src \'self\' data:; connect-src \'self\'; '
+    'worker-src \'self\'; manifest-src \'self\'; form-action \'none\'; base-uri \'self\'">\n'
+    f'<meta name="theme-color" content="{THEME}">\n<meta name="mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Con calma">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+    '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n'
+    # ninguna conexión a otro sitio: si algo lo intentara, se rechaza
+    '<script>(function(){var f=window.fetch;if(!f)return;window.fetch=function(u,o){try{var x=new URL(typeof u==="string"?u:u.url,location.href);'
+    'if(x.origin!==location.origin)return Promise.reject(new TypeError("blocked"))}catch(e){}return f.apply(this,arguments)}})();</script>')
+sub('<title>Body and Mindfulness</title>', '<title>Con calma, contigo · The Green Wellness Center</title>')
+
+sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storage/v1/object/public/sug/ex/'+p+'.jpg':'img/'+p+'.jpg';",
+    "const picSrc=p=>'img/'+p+'.jpg';")
+
+# marca en la cabecera
+sub('<h1>body and <span>mindfulness</span></h1>', '<h1>con calma, <span>contigo</span></h1>')
+
+# tema por defecto: el de la marca (sustituye al neón morado/fosforito)
+sub(" neon:{n:'Neón original',d:'Morado, amarillo y naranja fosforito'},",
+    " tgwc:{n:'The Green Wellness',d:'Verde de la marca, crema y negro',y:[72,.3,.6,.02],o:[56,.3,.45,.12],v:[142,.3,.32,-.03],g:[140,.05],x:''},")
+n = h.count("'neon'"); assert n >= 6, n
+h = h.replace("'neon'", "'tgwc'")
+h = h.replace('SK.neon', 'SK.tgwc')
+
+# abre en Relajación
+sub("mode='f'; // 12 dic: la app abre siempre en Fuerza", "mode='m'; // versión pacientes: abre en Relajación")
+
+# sin nombre/ranking al abrir
+sub("const w=$('#hola');if(!w||S.nm)return;", "const w=$('#hola');if(1||!w||S.nm)return;")
+
+# pie de página
+sub('<p class="foot" id="sync">Tus pesos y marcas se guardan en este dispositivo.</p>',
+ '<p class="foot" id="sync">Tus datos se guardan solo en este dispositivo. La aplicación no recoge ni envía información personal.</p>\n'
+ '<section class="tgbox" id="tgBox" aria-label="Instalar y uso sin conexión">\n'
+ '  <div class="tgi" id="tgInst" hidden><p id="tgInstT"></p><button type="button" class="cusbtn" id="tgInstB" hidden>Instalar en mi móvil</button></div>\n'
+ '  <button type="button" class="cusbtn" id="tgOff">Guardar las sesiones para usar sin conexión</button>\n'
+ '  <p class="tgm" id="tgOffM">Ocupa unos 56 MB. Hazlo con wifi.</p>\n'
+ '  <button type="button" class="tgl" id="tgAviso">Aviso importante</button>\n'
+ '</section>')
+
+# aviso médico + estilos + registro del service worker
+extra_html = '''
+<div class="tgav" id="tgAv" hidden role="dialog" aria-modal="true" aria-labelledby="tgAvT">
+  <div class="tgavb">
+    <h2 id="tgAvT">Antes de empezar</h2>
+    <p>Esta aplicación ofrece sesiones de relajación, movilidad y ejercicio suave como apoyo al bienestar. No sustituye el diagnóstico, el consejo ni el tratamiento de un profesional sanitario, y no debe usarse para dejar o cambiar un tratamiento.</p>
+    <p>Si tienes alguna enfermedad, dolor o limitación, consulta con tu médico antes de empezar un programa de ejercicio. Detén la actividad y busca atención médica si notas dolor intenso, mareo, falta de aire u otro síntoma que te preocupe.</p>
+    <p>No escuches las sesiones de relajación mientras conduces o manejas maquinaria.</p>
+    <p>Tus datos (ejercicios, pesos y marcas) se guardan solo en este dispositivo. La aplicación no recoge ni envía información personal.</p>
+    <button type="button" class="cusgo" id="tgAvOk">Lo he leído y lo entiendo</button>
+  </div>
+</div>
+<style id="pacientes">
+/* versión de pacientes: sin ranking, puntos, niveles ni sugerencias */
+.ptbar,#ptSheet,.lvpill,#lvSheet,.sugbtn,#sugSheet,[data-gcoach],.hola{display:none!important}
+.tgbox{display:grid;gap:10px;margin:18px 0 8px;padding:0 2px}
+.tgbox .cusbtn{width:100%;justify-content:center;text-align:center}
+.tgi{display:grid;gap:10px}
+.tgi p,.tgm{margin:0;font-size:14px;line-height:1.45;color:var(--mute,#a3b09b)}
+.tgm{text-align:center}
+.tgl{background:none;border:0;color:var(--mute,#a3b09b);text-decoration:underline;font:600 14px/1.2 var(--body,system-ui);padding:10px;justify-self:center}
+.tgav{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(5,10,5,.82)}
+.tgav[hidden]{display:none}
+.tgavb{width:min(460px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:22px 20px;border-radius:20px;background:var(--card,#1c271d);color:var(--ink,#eef2e8);border:1px solid var(--line,#2f3d2f);display:grid;gap:12px}
+.tgavb h2{margin:0;font:700 28px/1.05 var(--disp,sans-serif);text-transform:uppercase;letter-spacing:.03em}
+.tgavb p{margin:0;font-size:16px;line-height:1.5}
+.tgavb .cusgo{width:100%;margin-top:6px}
+</style>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var KEY='tgwc_aviso_1';
+  function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+  var av=$('tgAv');
+  if(!seen())av.hidden=false;
+  $('tgAvOk').addEventListener('click',function(){try{localStorage.setItem(KEY,'1')}catch(e){}av.hidden=true});
+  $('tgAviso').addEventListener('click',function(){av.hidden=false});
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
+  /* instalar */
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  var inst=$('tgInst'),instT=$('tgInstT'),instB=$('tgInstB'),dp=null;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!standalone){
+    inst.hidden=false;
+    if(ios){instT.textContent='Para tenerla como una aplicación: pulsa el botón Compartir (el cuadrado con una flecha) y elige «Añadir a pantalla de inicio». Así tus datos se conservan.'}
+    else{instT.textContent='Puedes instalarla para abrirla como una aplicación más: menú del navegador (tres puntos) y «Instalar aplicación» o «Añadir a pantalla de inicio».'}
+  }
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(!standalone){inst.hidden=false;instT.textContent='Instálala para abrirla como una aplicación más.';instB.hidden=false}});
+  instB.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;instB.hidden=true})});
+  window.addEventListener('appinstalled',function(){inst.hidden=true});
+
+  /* sin conexión */
+  var off=$('tgOff'),offM=$('tgOffM'),busy=false;
+  function say(t){offM.textContent=t}
+  if(!('serviceWorker' in navigator)){off.hidden=true;offM.hidden=true}
+  else{
+    navigator.serviceWorker.register('sw.js').catch(function(){off.hidden=true;offM.hidden=true});
+    navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};
+      if(d.type==='relax-prog'){say('Guardando… '+d.done+' de '+d.total)}
+      if(d.type==='relax-done'){busy=false;off.disabled=false;say(d.fail?'Se han guardado '+(d.total-d.fail)+' de '+d.total+'. Vuelve a intentarlo con mejor conexión.':'Listo: ya puedes usar todas las sesiones sin conexión.')}
+    });
+    off.addEventListener('click',function(){
+      if(busy)return;
+      navigator.serviceWorker.ready.then(function(r){var w=r.active;if(!w){say('Todavía se está preparando. Espera un momento y vuelve a pulsar.');return}
+        busy=true;off.disabled=true;say('Empezando…');w.postMessage({type:'cache-relax'})});
+    });
+  }
+})();
+</script>
+'''
+sub('</body>', extra_html + '</body>')
+
+if HIDE_FUERZA:
+    sub('<button type="button" id="mF">', '<button type="button" id="mF" hidden style="display:none">')
+
+open(p, 'w', encoding='utf-8').write(h)
+
+# ---------------------------------------------------------------- manifest
+man = {
+  "name": "Con calma, contigo · The Green Wellness Center",
+  "short_name": "Con calma",
+  "description": "Relajación guiada, movilidad y ejercicio suave de The Green Wellness Center.",
+  "lang": "es", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+  "background_color": BG, "theme_color": THEME,
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
+json.dump(man, open(f'{OUT}/manifest.webmanifest', 'w'), ensure_ascii=False, indent=2)
+
+# ---------------------------------------------------------------- service worker
+files = []
+for root, _, fs in os.walk(OUT):
+    for f in fs:
+        rel = os.path.relpath(os.path.join(root, f), OUT).replace(os.sep, '/')
+        if rel != 'sw.js': files.append(rel)
+relax = sorted(f for f in files if f.startswith('relax/'))
+shell = ['./'] + sorted(f for f in files if not f.startswith('relax/'))
+sw = '''/* The Green Wellness Center · Con calma, contigo — service worker (%(v)s) */
+const V='tgwc-%(v)s';
+const SHELL=%(shell)s;
+const RELAX=%(relax)s;
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('tgwc-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+async function ranged(e,r){
+  const c=await caches.open(V);
+  const m=await c.match(r.url);
+  if(!m){e.waitUntil(c.add(r.url).catch(()=>{}));return fetch(r)}
+  const buf=await m.arrayBuffer(),size=buf.byteLength;
+  const mm=/bytes=(\\d*)-(\\d*)/.exec(r.headers.get('range')||'');
+  let s=0,en=size-1;
+  if(mm){if(mm[1]!==''){s=+mm[1];if(mm[2]!=='')en=+mm[2]}else if(mm[2]!==''){s=Math.max(0,size-+mm[2])}}
+  en=Math.min(en,size-1);
+  if(s>en)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+  return new Response(buf.slice(s,en+1),{status:206,statusText:'Partial Content',headers:{'Content-Type':m.headers.get('Content-Type')||'audio/mpeg','Content-Length':String(en-s+1),'Content-Range':'bytes '+s+'-'+en+'/'+size,'Accept-Ranges':'bytes'}});
+}
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!=='GET')return;
+  const u=new URL(r.url);
+  if(u.origin!==location.origin)return;
+  if(r.headers.has('range')){e.respondWith(ranged(e,r));return}
+  const nav=r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');
+  if(nav){
+    e.respondWith((async()=>{
+      const c=await caches.open(V);
+      const m=await c.match(r,{ignoreSearch:true})||await c.match('index.html');
+      const net=fetch(r).then(res=>{if(res.ok)c.put(m?r:'index.html',res.clone());return res}).catch(()=>null);
+      if(m){e.waitUntil(net);return m}
+      return (await net)||new Response('Sin conexión',{status:503});
+    })());
+    return;
+  }
+  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok&&res.status===200){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res})));
+});
+self.addEventListener('message',e=>{
+  if(!e.data||e.data.type!=='cache-relax')return;
+  e.waitUntil((async()=>{
+    const c=await caches.open(V);let done=0,fail=0;
+    const say=async t=>{const cs=await self.clients.matchAll({includeUncontrolled:true});cs.forEach(x=>x.postMessage(t))};
+    for(const f of RELAX){
+      try{if(!(await c.match(f)))await c.add(f)}catch(err){fail++}
+      done++;await say({type:'relax-prog',done,total:RELAX.length});
+    }
+    await say({type:'relax-done',total:RELAX.length,fail});
+  })());
+});
+''' % {'v': VERSION, 'shell': json.dumps(shell), 'relax': json.dumps(relax)}
+open(f'{OUT}/sw.js', 'w').write(sw)
+print('OK', len(shell), 'archivos de la app +', len(relax), 'audios de relajación')
