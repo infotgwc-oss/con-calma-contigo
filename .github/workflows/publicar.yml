@@ -1,0 +1,47 @@
+name: Publicar app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: infotgwc-oss/body-and-mindfulness
+          path: bam
+      - name: Montar la app original
+        run: |
+          mkdir full
+          for z in bam/proyecto-*.zip; do unzip -qo "$z" -d full; done
+      - name: Imágenes de ejercicios
+        run: |
+          mkdir remote-img
+          while read id; do curl -fsS -o "remote-img/$id.jpg" "https://jleiuojdkcsqhedsibza.supabase.co/storage/v1/object/public/sug/ex/$id.jpg"; done < imagenes-remotas.txt
+          ls remote-img | wc -l
+      - name: Generar la versión de pacientes
+        run: |
+          pip install pillow cairosvg
+          python3 build.py
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
