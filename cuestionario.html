@@ -45,10 +45,10 @@
 (function(){
   var $=function(i){return document.getElementById(i)};
   var ov=$('tgOb'); if(!ov||typeof S==='undefined')return;
-  var A={mov:null,sil:null,cai:null,zon:[],min:null}, step=0, ok0=false;
+  var A={mov:null,sil:null,cai:null,zon:[],min:null,int:null,mat:null,eq:[]}, step=0, ok0=false;
 
   /* ---------- nuevos datos para las sesiones ---------- */
-  var PROFILE_TXT={A:'ejercicios suaves en la cama',B:'ejercicios sentado',C:'ejercicios sentado y de pie con apoyo',D:'ejercicios de pie y en el suelo, sin prisa'};
+  var PROFILE_TXT={A:'ejercicios suaves en la cama',B:'ejercicios sentado',C:'ejercicios sentado y de pie con apoyo',D:'ejercicios de pie y en el suelo, sin prisa',F:'fuerza con tu cuerpo'};
   var ZNAME={cuello:'cuello',hombros:'hombros',columna:'columna',cadera:'cadera',rodillas:'rodillas',manos:'manos y muñecas',pies:'pies y tobillos'};
   var ZF={ // movilidad y fuerza suave por zona: A cama · S sentado/apoyo · D funcional
     cuello:{A:['deep-neck-flexor','chin-tuck'],S:['chin-tuck','neck-iso'],D:['chin-tuck','neck-iso','wall-chin-tuck']},
@@ -84,17 +84,18 @@
   var ESTG={A:['est-cama-estiron','est-cama-resp','est-cama-torsion','est-cama-isquios','est-cama-gemelo','est-cama-mariposa','est-cama-hombro','est-cama-cuello-giro'],
     S:['est-ext-silla','est-hombros-circ','est-cuello-rot','est-cuello-lat','est-figura4-silla','est-isquio-silla','est-cars-columna'],
     D:['est-gato-vaca','est-hombros-circ','est-cuello-rot','est-flexor-cadera','est-figura4','est-gemelo','est-cuadriceps']};
-  var MINS=[5,10,20,30];
+  var MINS=[15,30,45,60];
 
   function has(i){return !!X[i]}
   function uniq(a){var s={},o=[];a.forEach(function(i){if(has(i)&&!s[i]){s[i]=1;o.push(i)}});return o}
   function prof(a){
     var m=a.mov,s=a.sil,p,e;
+    if(m==='algo'||m==='reg'){return {p:'F',e:m==='reg'?3:2}}
     if(m==='cama'){p='A';e=1}
     else if(m==='silla'){p='B';e=(s==='no'||s==='ayuda')?1:2}
     else if(m==='apoyo'){if(s==='no'||s==='ayuda'){p='B';e=2}else if(s==='manos'){p='C';e=2}else{p='C';e=3}}
-    else{if(s==='sinmanos'){p='D';e=3}else{p='C';e=2}}
-    if(a.cai!=='no'){e=Math.max(1,e-1)}
+    else{p='D';e=3} /* camina y hace vida normal, sin entrenar */
+    if(a.cai&&a.cai!=='no'){e=Math.max(1,e-1)}
     if((a.cai==='caida'||a.cai==='varias')&&p==='D')p='C';
     return {p:p,e:e};
   }
@@ -123,6 +124,8 @@
       if(used+t<=budget||!out.length){out.push([ids[k],rest,sets]);used+=t}
       if(used>=budget)break;
     }
+    var grew=true; /* sobra tiempo: una serie más a cada ejercicio, hasta 4 */
+    while(grew){grew=false;out.forEach(function(x){if(x[2]>=4)return;var e=X[x[0]],d=exSecs(e,x[2]+1,x[1])-exSecs(e,x[2],x[1]);if(used+d<=budget){x[2]++;used+=d;grew=true}})}
     return out;
   }
   function fillE(ids,min){
@@ -139,28 +142,60 @@
     if(!n.length)return '';
     return n.length<2?n[0]:n.slice(0,-1).join(', ')+' y '+n[n.length-1];
   }
+  var DS_PAC=['Piernas','Movilidad','Brazos','Equilibrio','Cuerpo','Suave','Suave'], DS_FIT=['Piernas','Torso','Total','Pierna','Torso','Circuito','Suave'];
+  function setDS(fit){var d=fit?DS_FIT:DS_PAC;for(var i=0;i<7;i++)DS[i]=d[i]}
+  var FITG=[['piernas','gluteos','core'],['pecho','espalda','hombros'],['piernas','espalda','pecho','core'],['piernas','gluteos','isquios','core'],['espalda','pecho','hombros','biceps','triceps'],['cardio','core','piernas'],null];
+  var ZGF={cuello:['cervical'],columna:['lumbar','postura'],hombros:['postura'],cadera:['gluteos'],rodillas:[],manos:[],pies:[]};
+  var ZGE={cuello:'cuello',hombros:'hombros',columna:'columna',cadera:'caderas',rodillas:'piernas',pies:'piernas',manos:'hombros'};
+  function fitDay(d,zon,m){
+    var rm=A.int==='suave'?75:A.int==='intensa'?'ss':'auto';
+    var g=FITG[d];
+    if(!g)return null;
+    g=g.slice();
+    if(d===1||d===3)zon.forEach(function(z){(ZGF[z]||[]).forEach(function(x){if(g.indexOf(x)<0)g.push(x)})});
+    var r=null;try{r=cusBuild(m,g,rm)}catch(e){r=null}
+    return r&&r.s&&r.s.length?r.s:null;
+  }
+  function fitEst(zon,m){
+    var g=[];zon.forEach(function(z){var x=ZGE[z];if(x&&g.indexOf(x)<0)g.push(x)});
+    if(!g.length)g=['columna','caderas','piernas','hombros'];
+    var lv=A.int==='intensa'?3:A.int==='media'?2:1,r=null;
+    try{r=cueBuild(m,g,lv)}catch(e){r=null}
+    return r&&r.s&&r.s.length?r.s:null;
+  }
   function build(){
     var P=prof(A),zon=A.zon.slice(),hoy=new Date().toISOString().slice(0,10);
+    var fit=P.p==='F';
+    setDS(fit);
     var eq={}; for(var k in S.eq)eq[k]=0;
-    eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}
+    if(fit){
+      eq.silla=1;
+      if(A.mat==='material'){(A.eq||[]).forEach(function(q){eq[q]=1})}
+    }else{eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}}
     S.eq=Object.assign(S.eq||{},eq);
     S.sv={};S.svOn={};
     delete S.cus;delete S.cue;
     var sets=P.e>=3?3:2, rest=P.e>=3?40:45, sel=MINS.indexOf(A.min);if(sel<0)sel=1;
     for(var d=0;d<7;d++){
-      var lf=listF(P,zon,d),le=listE(P,zon,d),LF=[],LE=[];
+      var Pd=fit&&d===6?{p:'D',e:3}:P;
+      var lf=listF(Pd.p==='F'?{p:'D',e:3}:Pd,zon,d),le=listE(Pd.p==='F'?{p:'D',e:3}:Pd,zon,d),LF=[],LE=[];
+      var tag=fit?DS_FIT[d]:DAYTAG[d];
       MINS.forEach(function(m){
-        var s=fill(lf,m,m<=5?1:m<=10?2:sets,rest);
-        LF.push({n:m+' min · '+DAYTAG[d],s:s,o:{},d:hoy});
-        var t=fillE(le,m);
+        var s=null;
+        if(fit&&d<6)s=fitDay(d,zon,m);
+        if(!s)s=fill(lf,m,m<=15?2:sets,rest);
+        LF.push({n:m+' min · '+tag,s:s,o:{},d:hoy});
+        var t=fit?fitEst(zon,m):null;
+        if(!t)t=fillE(le,m);
         LE.push({n:m+' min · Estirar',s:t,o:{},d:hoy});
       });
-      if(P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama · '+A.min+' min',s:cf,o:{},d:hoy})}
-      var bed=uniq(ESTG.A);LE.push({n:'En la cama · '+A.min+' min',s:fillE(bed,A.min),o:{},d:hoy});
+      if(!fit&&P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama · '+A.min+' min',s:cf,o:{},d:hoy})}
+      if(fit){var cf2=fill(uniq(GEN_F.A),Math.min(A.min,20),2,45);LF.push({n:'En la cama · '+Math.min(A.min,20)+' min',s:cf2,o:{},d:hoy})}
+      var bed=uniq(ESTG.A);LE.push({n:'En la cama · '+Math.min(A.min,30)+' min',s:fillE(bed,Math.min(A.min,30)),o:{},d:hoy});
       S.sv['f'+d]=LF;S.sv['e'+d]=LE;S.svOn['f'+d]=sel;S.svOn['e'+d]=sel;
     }
     S.svSeed=3;
-    S.ob={v:1,mov:A.mov,sil:A.sil,cai:A.cai,zon:zon,min:A.min,p:P.p,e:P.e,t:Date.now()};
+    S.ob={v:2,mov:A.mov,sil:A.sil,cai:A.cai,zon:zon,min:A.min,int:A.int,mat:A.mat,eq:(A.eq||[]).slice(),p:P.p,e:P.e,t:Date.now()};
     mode='f';openInfo=openCfg=-1;
     try{save()}catch(e){}
     try{render()}catch(e){}
@@ -169,87 +204,99 @@
   }
 
   /* ---------- pantallas ---------- */
-  var STEPS=[
-    {k:'intro',t:'Preparamos tu plan',x:'Esta aplicación no sustituye el consejo médico. Si tienes problemas de corazón, de tensión, mareos, dolor o una operación reciente, consulta con tu médico antes de hacer ejercicio. Si te encuentras mal en cualquier momento, para y pide ayuda.',chk:'Lo he leído y quiero continuar',next:'Empezar'},
-    {k:'mov',t:'¿Cómo te mueves mejor hoy?',o:[['cama','Paso casi todo el día en la cama'],['silla','Estoy sentado o en silla de ruedas'],['apoyo','Camino por casa con ayuda (andador, bastón o apoyándome)'],['solo','Camino sin ayuda']]},
-    {k:'sil',t:'¿Puedes levantarte de una silla?',o:[['sinmanos','Sí, sin usar las manos'],['manos','Sí, apoyándome con las manos'],['ayuda','Solo con ayuda de otra persona'],['no','No puedo']]},
-    {k:'cai',t:'En los últimos 6 meses, ¿has tenido caídas o mareos?',o:[['no','No'],['mareo','Algún mareo'],['caida','Alguna caída'],['varias','Varias']]},
-    {k:'zon',t:'¿Qué zonas quieres mejorar o cuidar?',x:'Prepararemos movilidad, estiramientos, ejercicios de postura y fortalecimiento para esas zonas.',multi:1,o:[['cuello','Cuello'],['hombros','Hombros'],['columna','Columna (espalda alta y baja)'],['cadera','Cadera'],['rodillas','Rodillas'],['manos','Manos y muñecas'],['pies','Pies y tobillos'],['ninguna','Ninguna en especial']],nota:'Si tienes un dolor fuerte, que va a más o que aparece de repente, consúltalo con tu médico antes de hacer ejercicio.'},
-    {k:'min',t:'¿Cuánto tiempo quieres dedicar cada día?',x:'Lo importante es hacer algo todos los días, aunque sea poco. Siempre podrás cambiarlo.',grid:1,o:[[5,'5 minutos'],[10,'10 minutos'],[20,'20 minutos'],[30,'30 minutos']]},
-    {k:'fin'}
-  ];
-  var NSTEP=STEPS.length-1; // pantallas con barra de progreso
-
+  var ST={
+    intro:{t:'Preparamos tu plan',x:'Esta aplicación no sustituye el consejo médico. Si tienes problemas de corazón, de tensión, mareos, dolor o una operación reciente, consulta con tu médico antes de hacer ejercicio. Si te encuentras mal en cualquier momento, para y pide ayuda.',chk:'Lo he leído y quiero continuar',next:'Empezar'},
+    mov:{t:'¿Cuál te describe mejor hoy?',o:[['cama','Paso casi todo el día en la cama'],['silla','Paso el día sentado o en silla de ruedas'],['apoyo','Camino por casa, pero me canso enseguida o necesito apoyo'],['inicio','Camino y hago vida normal, pero llevo tiempo sin hacer ejercicio'],['algo','Hago ejercicio de vez en cuando (1 o 2 veces por semana)'],['reg','Entreno con regularidad (3 o más veces por semana)']]},
+    sil:{t:'¿Puedes levantarte de una silla?',o:[['sinmanos','Sí, sin usar las manos'],['manos','Sí, apoyándome con las manos'],['ayuda','Solo con ayuda de otra persona'],['no','No puedo']]},
+    cai:{t:'En los últimos 6 meses, ¿has tenido caídas o mareos?',o:[['no','No'],['mareo','Algún mareo'],['caida','Alguna caída'],['varias','Varias']]},
+    int:{t:'¿Qué intensidad quieres?',x:'Podrás cambiarla cuando quieras.',o:[['suave','Suave'],['media','Media'],['intensa','Intensa']]},
+    mat:{t:'¿Con qué material cuentas?',noauto:1,o:[['cuerpo','Solo mi cuerpo'],['material','Tengo material']]},
+    zon:{t:'¿Qué zonas quieres mejorar o cuidar?',x:'Prepararemos movilidad, estiramientos, ejercicios de postura y fortalecimiento para esas zonas.',multi:1,o:[['cuello','Cuello'],['hombros','Hombros'],['columna','Columna (espalda alta y baja)'],['cadera','Cadera'],['rodillas','Rodillas'],['manos','Manos y muñecas'],['pies','Pies y tobillos'],['ninguna','Ninguna en especial']],nota:'Si tienes un dolor fuerte, que va a más o que aparece de repente, consúltalo con tu médico antes de hacer ejercicio.'},
+    min:{t:'¿Cuánto tiempo quieres dedicar cada día?',x:'Lo importante es hacer algo todos los días, aunque sea poco. Siempre podrás cambiarlo.',grid:1,o:[[15,'15 minutos'],[30,'30 minutos'],[45,'45 minutos'],[60,'1 hora']]},
+    fin:{}
+  };
+  function seq(){
+    var m=A.mov,l=['intro','mov'];
+    if(m==='silla'||m==='apoyo')l.push('sil');
+    if(m==='algo'||m==='reg'){l.push('int','mat')}else{l.push('cai')}
+    l.push('zon','min','fin');return l;
+  }
+  function key(){return seq()[step]}
+  var EQSEL=null;
   function dots(){
-    var h='';for(var i=0;i<NSTEP;i++)h+='<i class="'+(i<=step?'on':'')+'"></i>';$('obP').innerHTML=h;
+    var n=seq().length-1,h='';for(var i=0;i<n;i++)h+='<i class="'+(i<=step?'on':'')+'"></i>';$('obP').innerHTML=h;
   }
   function sel(k,v){
     if(k==='zon')return A.zon.indexOf(v)>=0;
     return A[k]===v;
   }
   function can(){
-    var s=STEPS[step];
-    if(s.k==='intro')return ok0;
-    if(s.k==='zon')return A.zon.length>0;
-    if(s.o)return A[s.k]!==null&&A[s.k]!==undefined;
+    var k=key();
+    if(k==='intro')return ok0;
+    if(k==='zon')return A.zon.length>0;
+    if(k==='mat')return A.mat==='cuerpo'||(A.mat==='material'&&A.eq.length>0);
+    if(ST[k].o)return A[k]!==null&&A[k]!==undefined;
     return true;
   }
   function draw(){
-    var s=STEPS[step];
+    var k=key(),s=ST[k];
     $('obX').textContent='';$('obO').innerHTML='';$('obN').hidden=true;$('obC').hidden=true;
     $('obBack').hidden=step===0;
     $('obO').className='obo'+(s.grid?' grid2':'');
     document.querySelector('.obf').className='obf'+(step===0?' solo':'');
-    if(s.k==='fin'){finish();return}
+    if(k==='fin'){finish();return}
     dots();
     $('obT').textContent=s.t;
     if(s.x)$('obX').textContent=s.x;
     $('obNext').textContent=s.next||'Continuar';
-    if(s.k==='intro'){
-      $('obC').hidden=false;$('obCt').textContent=s.chk;$('obCk').checked=ok0;
-    }
+    if(k==='intro'){$('obC').hidden=false;$('obCt').textContent=s.chk;$('obCk').checked=ok0}
     if(s.o){
       s.o.forEach(function(o){
         var b=document.createElement('button');b.type='button';
-        b.setAttribute('aria-pressed',sel(s.k,o[0])?'true':'false');
+        b.setAttribute('aria-pressed',sel(k,o[0])?'true':'false');
         b.innerHTML=(s.multi?'<span class="tick">✓</span>':'')+'<span></span>';
         b.lastChild.textContent=o[1];
-        b.addEventListener('click',function(){pick(s,o[0])});
+        b.addEventListener('click',function(){pick(k,s,o[0])});
+        $('obO').appendChild(b);
+      });
+    }
+    if(k==='mat'&&A.mat==='material'){
+      var p=document.createElement('p');p.className='obx';p.textContent='Marca lo que tengas:';$('obO').appendChild(p);
+      EQ.forEach(function(q){
+        var b=document.createElement('button');b.type='button';
+        b.setAttribute('aria-pressed',A.eq.indexOf(q[0])>=0?'true':'false');
+        b.innerHTML='<span class="tick">✓</span><span></span>';b.lastChild.textContent=q[1];
+        b.addEventListener('click',function(){var i=A.eq.indexOf(q[0]);if(i>=0)A.eq.splice(i,1);else A.eq.push(q[0]);draw()});
         $('obO').appendChild(b);
       });
     }
     if(s.nota){$('obN').hidden=false;$('obN').textContent=s.nota}
-    if(s.k==='cai'&&(A.cai==='caida'||A.cai==='varias')){$('obN').hidden=false;$('obN').textContent='Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.'}
+    if(k==='cai'&&(A.cai==='caida'||A.cai==='varias')){$('obN').hidden=false;$('obN').textContent='Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.'}
     $('obNext').disabled=!can();
     ov.scrollTop=0;
   }
-  function pick(s,v){
-    if(s.k==='zon'){
+  function pick(k,s,v){
+    if(k==='zon'){
       if(v==='ninguna'){A.zon=A.zon.indexOf('ninguna')>=0?[]:['ninguna']}
       else{A.zon=A.zon.filter(function(z){return z!=='ninguna'});var i=A.zon.indexOf(v);if(i>=0)A.zon.splice(i,1);else A.zon.push(v)}
-    }else A[s.k]=v;
+    }else A[k]=v;
     draw();
-    if(s.k!=='zon'&&!s.multi){ /* una sola respuesta: se avanza sola tras un momento */
-      var cur=step;setTimeout(function(){if(step===cur&&can())go(1)},260);
-    }
+    if(k!=='zon'&&!s.noauto){var cur=step;setTimeout(function(){if(step===cur&&can())go(1)},260)}
   }
-  function go(n){
-    step=Math.max(0,Math.min(NSTEP,step+n));
-    if(STEPS[step].k==='sil'&&A.mov==='cama'&&n>0){ /* encamado: la prueba de la silla no se pregunta */
-      A.sil='no';step+=1;
-    }else if(STEPS[step].k==='sil'&&A.mov==='cama'&&n<0){step-=1}
-    draw();
-  }
+  function go(n){step=Math.max(0,Math.min(seq().length-1,step+n));draw()}
   function finish(){
     var zon=A.zon.filter(function(z){return z!=='ninguna'});
-    A.zonF=zon;
-    var P=prof(A);
     var save0=A.zon;A.zon=zon;var R=build();A.zon=save0;
     $('obP').innerHTML='';
     $('obT').textContent='Este es tu plan';
-    var z=zonTxt(zon);
-    var txt='Todos los días, '+A.min+' minutos. Empezamos con '+PROFILE_TXT[R.p]+', movilidad y estiramientos'+(z?' para '+z:'')+', y fortalecimiento suave. Cuando te sientas cómodo, subiremos poco a poco.';
-    if(A.cai==='caida'||A.cai==='varias')txt+=' Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.';
+    var z=zonTxt(zon),txt;
+    var tm=A.min===60?'1 hora':A.min+' minutos';
+    if(R.p==='F'){
+      txt='Todos los días, '+tm+'. Fuerza con '+(A.mat==='material'?'tu cuerpo y tu material':'tu cuerpo')+', con intensidad '+({suave:'suave',media:'media',intensa:'alta'}[A.int])+', con movilidad y estiramientos'+(z?' para '+z:'')+'. El plan se prepara desde cero y puedes cambiarlo cuando quieras.';
+    }else{
+      txt='Todos los días, '+tm+'. Empezamos con '+PROFILE_TXT[R.p]+', movilidad y estiramientos'+(z?' para '+z:'')+', y fortalecimiento suave. Cuando te sientas cómodo, subiremos poco a poco.';
+      if(A.cai==='caida'||A.cai==='varias')txt+=' Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.';
+    }
     $('obX').textContent=txt;
     var o=$('obO');o.innerHTML='';o.className='obo';
     var b=document.createElement('button');b.type='button';b.textContent='Cambiar mis respuestas';b.className='obalt';
@@ -261,20 +308,21 @@
   }
   $('obCk').addEventListener('change',function(){ok0=this.checked;$('obNext').disabled=!can()});
   $('obNext').addEventListener('click',function(){
-    var s=STEPS[step];
-    if(s.k==='fin'){close();return}
+    var k=key();
+    if(k==='fin'){close();return}
     if(!can())return;
-    if(s.k==='intro'){try{localStorage.setItem('tgwc_aviso_1','1')}catch(e){}}
+    if(k==='intro'){try{localStorage.setItem('tgwc_aviso_1','1')}catch(e){}}
     go(1);
   });
   $('obBack').addEventListener('click',function(){go(-1)});
   function close(){ov.hidden=true;document.body.style.overflow='';try{window.scrollTo(0,0)}catch(e){}}
   function open(from){
-    if(from===1){A={mov:null,sil:null,cai:null,zon:[],min:null};}
+    if(from===1){A={mov:null,sil:null,cai:null,zon:[],min:null,int:null,mat:null,eq:[]};}
     step=from||0;ov.hidden=false;document.body.style.overflow='hidden';draw();
   }
-  window.tgwcPlan=function(){var o=S.ob;if(o){A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).slice(),min:o.min}}ok0=true;open(1)};
+  window.tgwcPlan=function(){var o=S.ob;if(o){A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).slice(),min:o.min,int:o.int||null,mat:o.mat||null,eq:(o.eq||[]).slice()}}ok0=true;open(1)};
   var redo=$('tgRedo');if(redo)redo.addEventListener('click',function(){window.tgwcPlan()});
-  if(!(S.ob&&S.ob.v))open(0);
+  if(S.ob&&S.ob.v){setDS(S.ob.p==='F');try{render()}catch(e){}}
+  else open(0);
 })();
 </script>

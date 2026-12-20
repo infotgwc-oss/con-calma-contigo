@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v4'
+VERSION = 'v5'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -31,10 +31,31 @@ def icon(size, scale, bg=LIME, logo=LOGO):
     lg = lg.resize((w, h), Image.LANCZOS)
     im.alpha_composite(lg, ((size - w) // 2, (size - h) // 2))
     return im.convert('RGB')
-icon(512, .62).save(f'{OUT}/icon-512.png')
-icon(512, .50).save(f'{OUT}/icon-512-maskable.png')
-icon(192, .62).save(f'{OUT}/icon-192.png')
-icon(180, .62).save(f'{OUT}/apple-touch-icon.png')
+from PIL import ImageDraw
+def app_icon(size, bleed=False):
+    """Icono con la forma de las apps del móvil (cuadrado redondeado) y borde blanco; bleed=True: a sangre, para que el móvil lo recorte con su forma"""
+    S = 1024
+    base = Image.open('icono-base.png').convert('RGBA').crop((110, 110, 970, 970))
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if bleed:
+        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * .075); r = int(S * .19)
+    else:
+        d.rounded_rectangle((0, 0, S - 1, S - 1), int(S * .225), fill=(255, 255, 255, 255)); m = int(S * .055); r = int(S * .19)
+    d.rounded_rectangle((m, m, S - m, S - m), r, fill=(0, 0, 0, 255))
+    k = int(S * .008)
+    box = (m + k, m + k, S - m - k, S - m - k)
+    w = box[2] - box[0]
+    mk = Image.new('L', (w, w), 0); ImageDraw.Draw(mk).rounded_rectangle((0, 0, w - 1, w - 1), r - k, fill=255)
+    green = Image.new('RGBA', (w, w), (170, 200, 17, 255))
+    cm = Image.new('L', (860, 860), 0); ImageDraw.Draw(cm).ellipse((0, 0, 859, 859), fill=255)
+    green.paste(base, (0, 0), cm); green = green.resize((w, w), Image.LANCZOS)
+    im.paste(green, box[:2], mk)
+    return im.resize((size, size), Image.LANCZOS)
+app_icon(512).save(f'{OUT}/icon-512.png')
+app_icon(512, True).save(f'{OUT}/icon-512-maskable.png')
+app_icon(192).save(f'{OUT}/icon-192.png')
+app_icon(180, True).convert('RGB').save(f'{OUT}/apple-touch-icon.png')
 # icono que usa la pantalla de arranque: logo verde sobre el mismo fondo oscuro de la app, así se ve solo el logo
 icon(512, .55, bg=DARK, logo=LOGO_LIME).save(f'{OUT}/icon-splash-512.png')
 icon(192, .55, bg=DARK, logo=LOGO_LIME).save(f'{OUT}/icon-splash-192.png')
@@ -56,6 +77,8 @@ def sub(old, new, count=1):
 for f in os.listdir('remote-img'):
     assert not os.path.exists(f'{OUT}/img/{f}'), f
     shutil.copy(f'remote-img/{f}', f'{OUT}/img/{f}')
+for f in (os.listdir('img-nuevas') if os.path.isdir('img-nuevas') else []):
+    shutil.copy(f'img-nuevas/{f}', f'{OUT}/img/{f}')
 # cabecera, título, zoom permitido, manifest e iconos
 sub('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -75,7 +98,7 @@ sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storag
     "const picSrc=p=>'img/'+p+'.jpg';")
 
 # marca en la cabecera
-sub('<h1>body and <span>mindfulness</span></h1>', '<h1>cuerpo y <span>mente</span></h1>')
+sub('<h1>body and <span>mindfulness</span></h1>', '<h1><i class="b1">cuerpo</i><b class="b2">y mente</b></h1>')
 
 # la hoja de Puntos sirve para ver y copiar los entrenos de los entrenadores: se llama Entrenadores
 sub('<div class="sh"><b>Puntos</b><button type="button" data-close="ptSheet">', '<div class="sh"><b>Entrenadores</b><button type="button" data-close="ptSheet">')
@@ -92,14 +115,16 @@ h = h.replace('SK.neon', 'SK.tgwc')
 sub("mode='f'; // 12 dic: la app abre siempre en Fuerza", "mode='f'; // versión pacientes: abre en Fuerza")
 
 # ejercicios nuevos (sentado y de pie con apoyo)
-NUEVOS = open('nuevos-ejercicios.js', encoding='utf-8').read()
+NUEVOS = open('nuevos-ejercicios.js', encoding='utf-8').read() + open('nuevos-cuerpo.js', encoding='utf-8').read()
+_ids = [i for i in open('ids-cuerpo.txt').read().split() if os.path.exists(f'{OUT}/img/{i}.jpg')]
+NUEVOS += "['" + "','".join(_ids) + "'].forEach(i=>{if(X[i])X[i].img=true});\n" if _ids else ''
 sub("for(const id in X)if(!X[id].eq)X[id].eq=", NUEVOS + "\nfor(const id in X)if(!X[id].eq)X[id].eq=")
 
 # etiquetas de los días para pacientes
 sub("DS=['Pierna','Torso','Total','Pierna','Torso','Circuito','Suave'];", "DS=['Piernas','Movilidad','Brazos','Equilibrio','Cuerpo','Suave','Suave'];")
 
 # primer arranque limpio: una sola vez por versión se borran los datos antiguos del navegador
-RESET = '<script>try{if(localStorage.getItem("tgwc_rel")!=="2026-12-20"){["entreno-casa-v1","bm_skin","tgwc_aviso_1"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("tgwc_rel","2026-12-20")}}catch(e){}</script>'
+RESET = '<script>try{if(localStorage.getItem("tgwc_rel")!=="2026-12-20b"){["entreno-casa-v1","bm_skin","tgwc_aviso_1"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("tgwc_rel","2026-12-20b")}}catch(e){}</script>'
 sub(f'<title>{NAME} · The Green Wellness Center</title>', RESET + f'<title>{NAME} · The Green Wellness Center</title>')
 
 # sin nombre/ranking al abrir
@@ -130,6 +155,7 @@ extra_html = '''
   </div>
 </div>
 <style id="pacientes">
+.top h1{gap:1px!important}.top h1 .b1{font:600 11px/1 "Quicksand",var(--body);font-style:normal;color:#fff;letter-spacing:.08em}.top h1 .b2{font:800 22px/1 "Quicksand",var(--body);color:#AAC811;letter-spacing:.01em}
 /* versión de pacientes: sin ranking, puntos, niveles ni sugerencias */
 .ptbar,.lvpill,#lvSheet,.sugbtn,#sugSheet,.hola{display:none!important}
 /* el «General» original es un entreno de gimnasio: no se ofrece */
