@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v5'
+VERSION = 'v6'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -136,7 +136,7 @@ sub('<p class="foot" id="sync">Tus pesos y marcas se guardan en este dispositivo
  '<section class="tgbox" id="tgBox" aria-label="Instalar y uso sin conexión">\n'
  '  <div class="tgi" id="tgInst" hidden><p id="tgInstT"></p><button type="button" class="cusbtn" id="tgInstB" hidden>Instalar en mi móvil</button></div>\n'
  '  <button type="button" class="cusbtn" id="tgOff">Guardar las sesiones para usar sin conexión</button>\n'
- '  <p class="tgm" id="tgOffM">Ocupa unos 56 MB. Hazlo con wifi.</p>\n'
+ '  <p class="tgm" id="tgOffM">Ocupa unos 62 MB. Hazlo con wifi.</p>\n'
  '  <button type="button" class="cusbtn" id="tgRedo">Rehacer mi plan</button>\n'
  '  <p class="tgm">Esta app no sustituye el consejo médico.</p>\n'
  '  <button type="button" class="tgl" id="tgAviso">Aviso importante</button>\n'
