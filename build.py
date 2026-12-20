@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v2'
+VERSION = 'v3'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -77,6 +77,9 @@ sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storag
 # marca en la cabecera
 sub('<h1>body and <span>mindfulness</span></h1>', '<h1>cuerpo y <span>mente</span></h1>')
 
+# la hoja de Puntos sirve para ver y copiar los entrenos de los entrenadores: se llama Entrenadores
+sub('<div class="sh"><b>Puntos</b><button type="button" data-close="ptSheet">', '<div class="sh"><b>Entrenadores</b><button type="button" data-close="ptSheet">')
+
 # tema por defecto: el de la marca (sustituye al neón morado/fosforito)
 sub(" neon:{n:'Neón original',d:'Morado, amarillo y naranja fosforito'},",
     " tgwc:{n:'The Green Wellness',d:'Verde de la marca, crema y negro',y:[72,.3,.6,.02],o:[56,.3,.45,.12],v:[142,.3,.32,-.03],g:[140,.05],x:''},")
@@ -114,7 +117,9 @@ extra_html = '''
 </div>
 <style id="pacientes">
 /* versión de pacientes: sin ranking, puntos, niveles ni sugerencias */
-.ptbar,#ptSheet,.lvpill,#lvSheet,.sugbtn,#sugSheet,[data-gcoach],.hola{display:none!important}
+.ptbar,.lvpill,#lvSheet,.sugbtn,#sugSheet,.hola{display:none!important}
+/* la hoja de Puntos solo se usa para «Entrenadores»: se esconden los puntos y el ranking */
+#ptSheet .lvbig,#ptSheet .ptwk,#ptSheet>p.mut,#ptSheet>h4,#ptSheet .rkmain{display:none!important}
 .tgbox{display:grid;gap:10px;margin:18px 0 8px;padding:0 2px}
 .tgbox .cusbtn{width:100%;justify-content:center;text-align:center}
 .tgi{display:grid;gap:10px}
