@@ -1,0 +1,280 @@
+<!-- Cuestionario inicial de Cuerpo y Mente (20 dic): crea el plan personal -->
+<div class="ob" id="tgOb" hidden role="dialog" aria-modal="true" aria-labelledby="obT">
+  <div class="obb">
+    <div class="obp" id="obP" aria-hidden="true"></div>
+    <h2 id="obT"></h2>
+    <p class="obx" id="obX"></p>
+    <div class="obo" id="obO"></div>
+    <label class="obc" id="obC" hidden><input type="checkbox" id="obCk"><span id="obCt"></span></label>
+    <p class="obn" id="obN" hidden></p>
+    <div class="obf">
+      <button type="button" class="obback" id="obBack" hidden>Atrás</button>
+      <button type="button" class="obnext" id="obNext">Continuar</button>
+    </div>
+  </div>
+</div>
+<style id="cuestionario">
+.ob{position:fixed;inset:0;z-index:11000;overflow:auto;background:var(--bg,#11190f);color:var(--ink,#eef2e8);-webkit-overflow-scrolling:touch}
+.ob[hidden]{display:none}
+.obb{max-width:520px;margin:0 auto;padding:22px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;box-sizing:border-box;min-height:100%;align-content:start}
+.obp{display:flex;gap:6px;padding-top:4px}
+.obp i{flex:1;height:6px;border-radius:3px;background:var(--line,#2f3d2f)}
+.obp i.on{background:var(--accent,#aac811)}
+.obb h2{margin:6px 0 0;font:700 32px/1.08 var(--disp,sans-serif);text-transform:uppercase;letter-spacing:.02em}
+.obx{margin:0;font-size:18px;line-height:1.5;color:var(--ink,#eef2e8)}
+.obx:empty{display:none}
+.obo{display:grid;gap:10px}
+.obo button{min-height:60px;padding:14px 16px;border-radius:16px;border:2px solid var(--line,#2f3d2f);background:var(--card,#1c271d);color:var(--ink,#eef2e8);font:600 19px/1.25 var(--body,system-ui);text-align:left;display:flex;align-items:center;gap:12px;cursor:pointer}
+.obo button[aria-pressed="true"]{border-color:var(--accent,#aac811);background:rgba(170,200,17,.16)}
+.obo button .tick{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line,#2f3d2f);display:grid;place-items:center;font-size:16px;color:transparent}
+.obo button[aria-pressed="true"] .tick{background:var(--accent,#aac811);border-color:var(--accent,#aac811);color:#11190f}
+.obo.grid2{grid-template-columns:1fr 1fr}
+.obo.grid2 button{justify-content:center;text-align:center;font-size:21px}
+.obc{display:flex;gap:12px;align-items:flex-start;font-size:18px;line-height:1.4;padding:6px 2px}
+.obc input{flex:0 0 auto;width:28px;height:28px;margin:0;accent-color:var(--accent,#aac811)}
+.obn{margin:0;font-size:16px;line-height:1.5;color:var(--mute,#a3b09b);padding:12px 14px;border-radius:14px;border:1px solid var(--line,#2f3d2f);background:var(--card,#1c271d)}
+.obf{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:6px;position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg,#11190f) 70%,transparent)}
+.obf button{min-height:58px;border-radius:16px;font:700 20px/1 var(--body,system-ui);border:2px solid var(--line,#2f3d2f);background:transparent;color:var(--ink,#eef2e8);padding:0 20px;cursor:pointer}
+.obf .obnext{background:var(--accent,#aac811);color:#11190f;border-color:var(--accent,#aac811)}
+.obf .obnext:disabled{opacity:.4}
+.obf .obback[hidden]{display:none}
+.obf.solo{grid-template-columns:1fr}
+.obalt{background:transparent!important;color:var(--ink,#eef2e8)!important;border:2px solid var(--line,#2f3d2f)!important}
+</style>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var ov=$('tgOb'); if(!ov||typeof S==='undefined')return;
+  var A={mov:null,sil:null,cai:null,zon:[],min:null}, step=0, ok0=false;
+
+  /* ---------- nuevos datos para las sesiones ---------- */
+  var PROFILE_TXT={A:'ejercicios suaves en la cama',B:'ejercicios sentado',C:'ejercicios sentado y de pie con apoyo',D:'ejercicios de pie y en el suelo, sin prisa'};
+  var ZNAME={cuello:'cuello',hombros:'hombros',columna:'columna',cadera:'cadera',rodillas:'rodillas',manos:'manos y muñecas',pies:'pies y tobillos'};
+  var ZF={ // movilidad y fuerza suave por zona: A cama · S sentado/apoyo · D funcional
+    cuello:{A:['deep-neck-flexor','chin-tuck'],S:['chin-tuck','neck-iso'],D:['chin-tuck','neck-iso','wall-chin-tuck']},
+    hombros:{A:['cama-angeles','cama-press-almohada'],S:['sil-retraccion','sil-elev-brazos'],D:['wall-angel','sil-retraccion','sil-elev-brazos']},
+    columna:{A:['cama-toques','cama-puente'],S:['sil-pelvis','sil-retraccion'],D:['pelvic-tilt','bird-dog','mcgill-curl']},
+    cadera:{A:['cama-puente','cama-abd-lateral','cama-aductores'],S:['sil-abducc','sil-aducc','sil-levantarse'],D:['glute-bridge','clamshell','sil-levantarse']},
+    rodillas:{A:['cama-elev-pierna'],S:['sil-ext-rodilla','sil-levantarse'],D:['sil-ext-rodilla','sil-levantarse']},
+    manos:{A:['sil-manos'],S:['sil-manos','sil-munecas'],D:['sil-manos','sil-munecas']},
+    pies:{A:['cama-tobillos'],S:['sil-talones','sil-munecas'],D:['sil-talones-pie','sil-equilibrio']}
+  };
+  var ZE={ // estiramientos por zona: A cama · S sentado · P de pie con apoyo · D funcional
+    cuello:{A:['est-cama-cuello-giro'],S:['est-cuello-lat','est-cuello-rot','est-cuello-flex','est-si-no','est-elevador','est-escalenos'],P:[],D:['est-scm']},
+    hombros:{A:['est-cama-hombro','est-cama-pecho-cruz'],S:['est-hombros-circ','est-hombro-cruzado','est-triceps'],P:['est-pecho-puerta'],D:[]},
+    columna:{A:['est-cama-torsion','est-cama-banana'],S:['est-ext-silla','est-cars-columna','est-rot-silla','est-ext-toalla'],P:['est-lateral-pie'],D:['est-gato-vaca','est-bascula','est-libro']},
+    cadera:{A:['est-cama-borde-cadera','est-cama-mariposa','est-rodilla-pecho'],S:['est-figura4-silla'],P:['est-circ-cadera'],D:['est-flexor-cadera','est-figura4','est-bebe-feliz']},
+    rodillas:{A:['est-cama-isquios','est-cama-gemelo'],S:['est-isquio-silla'],P:[],D:['est-cuadriceps','est-gemelo']},
+    manos:{A:['est-muneca'],S:['est-muneca'],P:[],D:[]},
+    pies:{A:['est-cama-gemelo'],S:['est-isquio-silla'],P:[],D:['est-gemelo']}
+  };
+  var GEN_F={ // sesión general (sin zonas) por perfil
+    A:['cama-tobillos','cama-puente','cama-elev-pierna','cama-abd-lateral','cama-aductores','cama-toques','cama-angeles','cama-codos','cama-press-almohada','cama-curl'],
+    B:['sil-marcha','sil-talones','sil-ext-rodilla','sil-retraccion','sil-press-manos','sil-elev-brazos','sil-abducc','sil-aducc','sil-pelvis','kegel-hold'],
+    C:['sil-levantarse','sil-ext-rodilla','sil-talones-pie','sil-equilibrio','sil-retraccion','sil-press-manos','sil-elev-brazos','sil-abducc','sil-pelvis','sil-marcha-pie'],
+    D:['sil-levantarse','glute-bridge','clamshell','sil-talones-pie','wall-angel','bird-dog','sil-equilibrio','sil-elev-brazos','mcgill-curl','sil-marcha-pie']
+  };
+  var DAYF={ // énfasis por día: L fuerza piernas · M movilidad · X fuerza brazos y postura · J equilibrio · V cuerpo entero · S y D suave
+    A:[['cama-puente','cama-elev-pierna','cama-abd-lateral','cama-aductores'],['cama-tobillos','cama-angeles','cama-toques'],['cama-angeles','cama-codos','cama-press-almohada','cama-curl'],['cama-tobillos','cama-toques','cama-aductores'],[],['cama-tobillos','cama-toques'],['cama-tobillos','cama-angeles']],
+    B:[['sil-levantarse','sil-ext-rodilla','sil-abducc','sil-aducc','sil-talones'],['sil-pelvis','sil-retraccion','sil-manos','sil-munecas'],['sil-retraccion','sil-press-manos','sil-elev-brazos','sil-manos'],['sil-talones','sil-marcha','sil-pelvis'],[],['sil-marcha','sil-munecas','sil-pelvis'],['sil-munecas','sil-manos','sil-retraccion']],
+    C:[['sil-levantarse','sil-ext-rodilla','sil-abducc','sil-talones-pie'],['sil-pelvis','sil-retraccion','sil-manos','sil-munecas'],['sil-retraccion','sil-press-manos','sil-elev-brazos'],['sil-equilibrio','sil-talones-pie','sil-marcha-pie'],[],['sil-marcha','sil-munecas','sil-pelvis'],['sil-munecas','sil-manos','sil-retraccion']],
+    D:[['sil-levantarse','glute-bridge','clamshell','sil-talones-pie'],['pelvic-tilt','mcgill-curl','wall-angel','sil-munecas'],['wall-angel','sil-elev-brazos','sil-press-manos','bird-dog'],['sil-equilibrio','sil-talones-pie','sil-marcha-pie'],[],['sil-marcha-pie','pelvic-tilt'],['sil-munecas','wall-angel']]
+  };
+  var DAYTAG=[['Piernas y cadera','Movilidad','Brazos y postura','Equilibrio','Cuerpo entero','Suave','Suave']][0];
+  var ESTG={A:['est-cama-estiron','est-cama-resp','est-cama-torsion','est-cama-isquios','est-cama-gemelo','est-cama-mariposa','est-cama-hombro','est-cama-cuello-giro'],
+    S:['est-ext-silla','est-hombros-circ','est-cuello-rot','est-cuello-lat','est-figura4-silla','est-isquio-silla','est-cars-columna'],
+    D:['est-gato-vaca','est-hombros-circ','est-cuello-rot','est-flexor-cadera','est-figura4','est-gemelo','est-cuadriceps']};
+  var MINS=[5,10,20,30];
+
+  function has(i){return !!X[i]}
+  function uniq(a){var s={},o=[];a.forEach(function(i){if(has(i)&&!s[i]){s[i]=1;o.push(i)}});return o}
+  function prof(a){
+    var m=a.mov,s=a.sil,p,e;
+    if(m==='cama'){p='A';e=1}
+    else if(m==='silla'){p='B';e=(s==='no'||s==='ayuda')?1:2}
+    else if(m==='apoyo'){if(s==='no'||s==='ayuda'){p='B';e=2}else if(s==='manos'){p='C';e=2}else{p='C';e=3}}
+    else{if(s==='sinmanos'){p='D';e=3}else{p='C';e=2}}
+    if(a.cai!=='no'){e=Math.max(1,e-1)}
+    if((a.cai==='caida'||a.cai==='varias')&&p==='D')p='C';
+    return {p:p,e:e};
+  }
+  function lvl(p){return p==='A'?'A':p==='D'?'D':'S'}
+  function rot(a,n){var k=a.length?n%a.length:0;return a.slice(k).concat(a.slice(0,k))}
+  /* lista de ejercicios de fuerza suave para un día */
+  function listF(P,zon,d){
+    var key=lvl(P.p),zs=[];
+    zon.forEach(function(z){if(ZF[z])zs=zs.concat(rot(ZF[z][key]||[],d))});
+    var emph=(DAYF[P.p]||[])[d]||[];
+    var gen=GEN_F[P.p];
+    var l=uniq(zs.concat(emph).concat(rot(gen,d)));
+    var dif=P.e;
+    return l.filter(function(i){return (X[i].dif||1)<=Math.max(1,dif)+ (P.p==='D'?1:0)});
+  }
+  function listE(P,zon,d){
+    var key=lvl(P.p),zs=[];
+    zon.forEach(function(z){var q=ZE[z];if(!q)return;var base=(q[key]||[]);var ex=[];if(P.p==='C')ex=q.P||[];if(P.p==='D')ex=(q.P||[]);zs=zs.concat(rot(base.concat(ex),d))});
+    var gen=P.p==='C'?ESTG.S.concat(['est-lateral-pie']):ESTG[key];
+    return uniq(zs.concat(rot(gen,d)));
+  }
+  function fill(ids,min,sets,rest){
+    var budget=min*60,used=0,out=[];
+    for(var k=0;k<ids.length;k++){
+      var e=X[ids[k]],t=exSecs(e,sets,rest);
+      if(used+t<=budget||!out.length){out.push([ids[k],rest,sets]);used+=t}
+      if(used>=budget)break;
+    }
+    return out;
+  }
+  function fillE(ids,min){
+    var budget=min*60,used=0,out=[];
+    for(var k=0;k<ids.length;k++){
+      var e=X[ids[k]],t=exSecs(e,1,0);
+      if(used+t<=budget||!out.length){out.push([ids[k],0]);used+=t}
+      if(used>=budget)break;
+    }
+    return out;
+  }
+  function zonTxt(zon){
+    var n=zon.map(function(z){return ZNAME[z]});
+    if(!n.length)return '';
+    return n.length<2?n[0]:n.slice(0,-1).join(', ')+' y '+n[n.length-1];
+  }
+  function build(){
+    var P=prof(A),zon=A.zon.slice(),hoy=new Date().toISOString().slice(0,10);
+    var eq={}; for(var k in S.eq)eq[k]=0;
+    eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}
+    S.eq=Object.assign(S.eq||{},eq);
+    S.sv={};S.svOn={};
+    delete S.cus;delete S.cue;
+    var sets=P.e>=3?3:2, rest=P.e>=3?40:45, sel=MINS.indexOf(A.min);if(sel<0)sel=1;
+    for(var d=0;d<7;d++){
+      var lf=listF(P,zon,d),le=listE(P,zon,d),LF=[],LE=[];
+      MINS.forEach(function(m){
+        var s=fill(lf,m,m<=5?1:m<=10?2:sets,rest);
+        LF.push({n:m+' min · '+DAYTAG[d],s:s,o:{},d:hoy});
+        var t=fillE(le,m);
+        LE.push({n:m+' min · Estirar',s:t,o:{},d:hoy});
+      });
+      if(P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama · '+A.min+' min',s:cf,o:{},d:hoy})}
+      var bed=uniq(ESTG.A);LE.push({n:'En la cama · '+A.min+' min',s:fillE(bed,A.min),o:{},d:hoy});
+      S.sv['f'+d]=LF;S.sv['e'+d]=LE;S.svOn['f'+d]=sel;S.svOn['e'+d]=sel;
+    }
+    S.svSeed=3;
+    S.ob={v:1,mov:A.mov,sil:A.sil,cai:A.cai,zon:zon,min:A.min,p:P.p,e:P.e,t:Date.now()};
+    mode='f';openInfo=openCfg=-1;
+    try{save()}catch(e){}
+    try{render()}catch(e){}
+    try{window.scrollTo(0,0)}catch(e){}
+    return P;
+  }
+
+  /* ---------- pantallas ---------- */
+  var STEPS=[
+    {k:'intro',t:'Preparamos tu plan',x:'Esta aplicación no sustituye el consejo médico. Si tienes problemas de corazón, de tensión, mareos, dolor o una operación reciente, consulta con tu médico antes de hacer ejercicio. Si te encuentras mal en cualquier momento, para y pide ayuda.',chk:'Lo he leído y quiero continuar',next:'Empezar'},
+    {k:'mov',t:'¿Cómo te mueves mejor hoy?',o:[['cama','Paso casi todo el día en la cama'],['silla','Estoy sentado o en silla de ruedas'],['apoyo','Camino por casa con ayuda (andador, bastón o apoyándome)'],['solo','Camino sin ayuda']]},
+    {k:'sil',t:'¿Puedes levantarte de una silla?',o:[['sinmanos','Sí, sin usar las manos'],['manos','Sí, apoyándome con las manos'],['ayuda','Solo con ayuda de otra persona'],['no','No puedo']]},
+    {k:'cai',t:'En los últimos 6 meses, ¿has tenido caídas o mareos?',o:[['no','No'],['mareo','Algún mareo'],['caida','Alguna caída'],['varias','Varias']]},
+    {k:'zon',t:'¿Qué zonas quieres mejorar o cuidar?',x:'Prepararemos movilidad, estiramientos, ejercicios de postura y fortalecimiento para esas zonas.',multi:1,o:[['cuello','Cuello'],['hombros','Hombros'],['columna','Columna (espalda alta y baja)'],['cadera','Cadera'],['rodillas','Rodillas'],['manos','Manos y muñecas'],['pies','Pies y tobillos'],['ninguna','Ninguna en especial']],nota:'Si tienes un dolor fuerte, que va a más o que aparece de repente, consúltalo con tu médico antes de hacer ejercicio.'},
+    {k:'min',t:'¿Cuánto tiempo quieres dedicar cada día?',x:'Lo importante es hacer algo todos los días, aunque sea poco. Siempre podrás cambiarlo.',grid:1,o:[[5,'5 minutos'],[10,'10 minutos'],[20,'20 minutos'],[30,'30 minutos']]},
+    {k:'fin'}
+  ];
+  var NSTEP=STEPS.length-1; // pantallas con barra de progreso
+
+  function dots(){
+    var h='';for(var i=0;i<NSTEP;i++)h+='<i class="'+(i<=step?'on':'')+'"></i>';$('obP').innerHTML=h;
+  }
+  function sel(k,v){
+    if(k==='zon')return A.zon.indexOf(v)>=0;
+    return A[k]===v;
+  }
+  function can(){
+    var s=STEPS[step];
+    if(s.k==='intro')return ok0;
+    if(s.k==='zon')return A.zon.length>0;
+    if(s.o)return A[s.k]!==null&&A[s.k]!==undefined;
+    return true;
+  }
+  function draw(){
+    var s=STEPS[step];
+    $('obX').textContent='';$('obO').innerHTML='';$('obN').hidden=true;$('obC').hidden=true;
+    $('obBack').hidden=step===0;
+    $('obO').className='obo'+(s.grid?' grid2':'');
+    document.querySelector('.obf').className='obf'+(step===0?' solo':'');
+    if(s.k==='fin'){finish();return}
+    dots();
+    $('obT').textContent=s.t;
+    if(s.x)$('obX').textContent=s.x;
+    $('obNext').textContent=s.next||'Continuar';
+    if(s.k==='intro'){
+      $('obC').hidden=false;$('obCt').textContent=s.chk;$('obCk').checked=ok0;
+    }
+    if(s.o){
+      s.o.forEach(function(o){
+        var b=document.createElement('button');b.type='button';
+        b.setAttribute('aria-pressed',sel(s.k,o[0])?'true':'false');
+        b.innerHTML=(s.multi?'<span class="tick">✓</span>':'')+'<span></span>';
+        b.lastChild.textContent=o[1];
+        b.addEventListener('click',function(){pick(s,o[0])});
+        $('obO').appendChild(b);
+      });
+    }
+    if(s.nota){$('obN').hidden=false;$('obN').textContent=s.nota}
+    if(s.k==='cai'&&(A.cai==='caida'||A.cai==='varias')){$('obN').hidden=false;$('obN').textContent='Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.'}
+    $('obNext').disabled=!can();
+    ov.scrollTop=0;
+  }
+  function pick(s,v){
+    if(s.k==='zon'){
+      if(v==='ninguna'){A.zon=A.zon.indexOf('ninguna')>=0?[]:['ninguna']}
+      else{A.zon=A.zon.filter(function(z){return z!=='ninguna'});var i=A.zon.indexOf(v);if(i>=0)A.zon.splice(i,1);else A.zon.push(v)}
+    }else A[s.k]=v;
+    draw();
+    if(s.k!=='zon'&&!s.multi){ /* una sola respuesta: se avanza sola tras un momento */
+      var cur=step;setTimeout(function(){if(step===cur&&can())go(1)},260);
+    }
+  }
+  function go(n){
+    step=Math.max(0,Math.min(NSTEP,step+n));
+    if(STEPS[step].k==='sil'&&A.mov==='cama'&&n>0){ /* encamado: la prueba de la silla no se pregunta */
+      A.sil='no';step+=1;
+    }else if(STEPS[step].k==='sil'&&A.mov==='cama'&&n<0){step-=1}
+    draw();
+  }
+  function finish(){
+    var zon=A.zon.filter(function(z){return z!=='ninguna'});
+    A.zonF=zon;
+    var P=prof(A);
+    var save0=A.zon;A.zon=zon;var R=build();A.zon=save0;
+    $('obP').innerHTML='';
+    $('obT').textContent='Este es tu plan';
+    var z=zonTxt(zon);
+    var txt='Todos los días, '+A.min+' minutos. Empezamos con '+PROFILE_TXT[R.p]+', movilidad y estiramientos'+(z?' para '+z:'')+', y fortalecimiento suave. Cuando te sientas cómodo, subiremos poco a poco.';
+    if(A.cai==='caida'||A.cai==='varias')txt+=' Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.';
+    $('obX').textContent=txt;
+    var o=$('obO');o.innerHTML='';o.className='obo';
+    var b=document.createElement('button');b.type='button';b.textContent='Cambiar mis respuestas';b.className='obalt';
+    b.addEventListener('click',function(){step=1;draw()});
+    o.appendChild(b);
+    $('obNext').textContent='Ver el entreno de hoy';$('obNext').disabled=false;
+    $('obBack').hidden=true;
+    document.querySelector('.obf').className='obf solo';
+  }
+  $('obCk').addEventListener('change',function(){ok0=this.checked;$('obNext').disabled=!can()});
+  $('obNext').addEventListener('click',function(){
+    var s=STEPS[step];
+    if(s.k==='fin'){close();return}
+    if(!can())return;
+    if(s.k==='intro'){try{localStorage.setItem('tgwc_aviso_1','1')}catch(e){}}
+    go(1);
+  });
+  $('obBack').addEventListener('click',function(){go(-1)});
+  function close(){ov.hidden=true;document.body.style.overflow='';try{window.scrollTo(0,0)}catch(e){}}
+  function open(from){
+    if(from===1){A={mov:null,sil:null,cai:null,zon:[],min:null};}
+    step=from||0;ov.hidden=false;document.body.style.overflow='hidden';draw();
+  }
+  window.tgwcPlan=function(){var o=S.ob;if(o){A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).slice(),min:o.min}}ok0=true;open(1)};
+  var redo=$('tgRedo');if(redo)redo.addEventListener('click',function(){window.tgwcPlan()});
+  if(!(S.ob&&S.ob.v))open(0);
+})();
+</script>

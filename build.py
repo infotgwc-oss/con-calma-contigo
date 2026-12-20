@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v3'
+VERSION = 'v4'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -88,7 +88,19 @@ h = h.replace("'neon'", "'tgwc'")
 h = h.replace('SK.neon', 'SK.tgwc')
 
 # abre en Relajación
-sub("mode='f'; // 12 dic: la app abre siempre en Fuerza", "mode='m'; // versión pacientes: abre en Relajación")
+# abre en Fuerza (con el botón flotante de empezar entreno visible)
+sub("mode='f'; // 12 dic: la app abre siempre en Fuerza", "mode='f'; // versión pacientes: abre en Fuerza")
+
+# ejercicios nuevos (sentado y de pie con apoyo)
+NUEVOS = open('nuevos-ejercicios.js', encoding='utf-8').read()
+sub("for(const id in X)if(!X[id].eq)X[id].eq=", NUEVOS + "\nfor(const id in X)if(!X[id].eq)X[id].eq=")
+
+# etiquetas de los días para pacientes
+sub("DS=['Pierna','Torso','Total','Pierna','Torso','Circuito','Suave'];", "DS=['Piernas','Movilidad','Brazos','Equilibrio','Cuerpo','Suave','Suave'];")
+
+# primer arranque limpio: una sola vez por versión se borran los datos antiguos del navegador
+RESET = '<script>try{if(localStorage.getItem("tgwc_rel")!=="2026-12-20"){["entreno-casa-v1","bm_skin","tgwc_aviso_1"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("tgwc_rel","2026-12-20")}}catch(e){}</script>'
+sub(f'<title>{NAME} · The Green Wellness Center</title>', RESET + f'<title>{NAME} · The Green Wellness Center</title>')
 
 # sin nombre/ranking al abrir
 sub("const w=$('#hola');if(!w||S.nm)return;", "const w=$('#hola');if(1||!w||S.nm)return;")
@@ -100,6 +112,8 @@ sub('<p class="foot" id="sync">Tus pesos y marcas se guardan en este dispositivo
  '  <div class="tgi" id="tgInst" hidden><p id="tgInstT"></p><button type="button" class="cusbtn" id="tgInstB" hidden>Instalar en mi móvil</button></div>\n'
  '  <button type="button" class="cusbtn" id="tgOff">Guardar las sesiones para usar sin conexión</button>\n'
  '  <p class="tgm" id="tgOffM">Ocupa unos 56 MB. Hazlo con wifi.</p>\n'
+ '  <button type="button" class="cusbtn" id="tgRedo">Rehacer mi plan</button>\n'
+ '  <p class="tgm">Esta app no sustituye el consejo médico.</p>\n'
  '  <button type="button" class="tgl" id="tgAviso">Aviso importante</button>\n'
  '</section>')
 
@@ -118,6 +132,8 @@ extra_html = '''
 <style id="pacientes">
 /* versión de pacientes: sin ranking, puntos, niveles ni sugerencias */
 .ptbar,.lvpill,#lvSheet,.sugbtn,#sugSheet,.hola{display:none!important}
+/* el «General» original es un entreno de gimnasio: no se ofrece */
+.svl .svg[data-svg="1"]{display:none!important}
 /* la hoja de Puntos solo se usa para «Entrenadores»: se esconden los puntos y el ranking */
 #ptSheet .lvbig,#ptSheet .ptwk,#ptSheet>p.mut,#ptSheet>h4,#ptSheet .rkmain{display:none!important}
 .tgbox{display:grid;gap:10px;margin:18px 0 8px;padding:0 2px}
@@ -139,7 +155,6 @@ extra_html = '''
   var KEY='tgwc_aviso_1';
   function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
   var av=$('tgAv');
-  if(!seen())av.hidden=false;
   $('tgAvOk').addEventListener('click',function(){try{localStorage.setItem(KEY,'1')}catch(e){}av.hidden=true});
   $('tgAviso').addEventListener('click',function(){av.hidden=false});
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -176,7 +191,8 @@ extra_html = '''
 })();
 </script>
 '''
-sub('</body>', extra_html + '</body>')
+CUEST = open('cuestionario.html', encoding='utf-8').read()
+sub('</body>', extra_html + CUEST + '</body>')
 
 if HIDE_FUERZA:
     sub('<button type="button" id="mF">', '<button type="button" id="mF" hidden style="display:none">')
@@ -235,9 +251,9 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const c=await caches.open(V);
       const m=await c.match(r,{ignoreSearch:true})||await c.match('index.html');
-      const net=fetch(r).then(res=>{if(res.ok)c.put(m?r:'index.html',res.clone());return res}).catch(()=>null);
-      if(m){e.waitUntil(net);return m}
-      return (await net)||new Response('Sin conexión',{status:503});
+      try{const res=await Promise.race([fetch(r,{cache:'no-cache'}),new Promise((_,j)=>setTimeout(j,4000))]);
+        if(res&&res.ok){c.put(m?r:'index.html',res.clone());return res}}catch(err){}
+      return m||new Response('Sin conexión',{status:503});
     })());
     return;
   }
