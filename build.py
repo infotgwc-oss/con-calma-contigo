@@ -8,20 +8,24 @@ from PIL import Image
 SRC = 'full/app/src/main/assets/www'
 OUT = 'site'
 LOGO = '/tmp/isotipo-negro.png'
+LOGO_LIME = '/tmp/isotipo-verde.png'
 import cairosvg
 cairosvg.svg2png(bytestring=open('isotipo.svg',encoding='utf-8').read().replace('#AAC811','#000000').encode(), write_to=LOGO, output_width=900)
+cairosvg.svg2png(bytestring=open('isotipo.svg',encoding='utf-8').read().encode(), write_to=LOGO_LIME, output_width=900)
 LIME = (170, 200, 17)          # #AAC811, verde de la marca
+DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v1'
+VERSION = 'v2'
+NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
 shutil.copytree(SRC, OUT)
 
 # ---------------------------------------------------------------- iconos
-def icon(size, scale, bg=LIME):
+def icon(size, scale, bg=LIME, logo=LOGO):
     im = Image.new('RGBA', (size, size), bg + (255,))
-    lg = Image.open(LOGO).convert('RGBA')
+    lg = Image.open(logo).convert('RGBA')
     bbox = lg.getbbox(); lg = lg.crop(bbox)
     w = int(size * scale); h = int(lg.size[1] * w / lg.size[0])
     lg = lg.resize((w, h), Image.LANCZOS)
@@ -31,6 +35,9 @@ icon(512, .62).save(f'{OUT}/icon-512.png')
 icon(512, .50).save(f'{OUT}/icon-512-maskable.png')
 icon(192, .62).save(f'{OUT}/icon-192.png')
 icon(180, .62).save(f'{OUT}/apple-touch-icon.png')
+# icono que usa la pantalla de arranque: logo verde sobre el mismo fondo oscuro de la app, así se ve solo el logo
+icon(512, .55, bg=DARK, logo=LOGO_LIME).save(f'{OUT}/icon-splash-512.png')
+icon(192, .55, bg=DARK, logo=LOGO_LIME).save(f'{OUT}/icon-splash-192.png')
 shutil.copy(f'{OUT}/icon-192.png', f'{OUT}/icon.png')      # cabecera de la app
 if os.path.exists(f'{OUT}/logo.png'): os.remove(f'{OUT}/logo.png')
 
@@ -56,19 +63,19 @@ sub('<meta name="viewport" content="width=device-width, initial-scale=1, viewpor
     'img-src \'self\' data: blob:; media-src \'self\' blob: https://jleiuojdkcsqhedsibza.supabase.co; font-src \'self\' data:; connect-src \'self\'; '
     'worker-src \'self\'; manifest-src \'self\'; form-action \'none\'; base-uri \'self\'">\n'
     f'<meta name="theme-color" content="{THEME}">\n<meta name="mobile-web-app-capable" content="yes">\n'
-    '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Con calma">\n'
+    f'<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="{NAME}">\n'
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
     '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n'
     # ninguna conexión a otro sitio: si algo lo intentara, se rechaza
     '<script>(function(){var f=window.fetch;if(!f)return;window.fetch=function(u,o){try{var x=new URL(typeof u==="string"?u:u.url,location.href);'
     'if(x.origin!==location.origin)return Promise.reject(new TypeError("blocked"))}catch(e){}return f.apply(this,arguments)}})();</script>')
-sub('<title>Body and Mindfulness</title>', '<title>Con calma, contigo · The Green Wellness Center</title>')
+sub('<title>Body and Mindfulness</title>', f'<title>{NAME} · The Green Wellness Center</title>')
 
 sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storage/v1/object/public/sug/ex/'+p+'.jpg':'img/'+p+'.jpg';",
     "const picSrc=p=>'img/'+p+'.jpg';")
 
 # marca en la cabecera
-sub('<h1>body and <span>mindfulness</span></h1>', '<h1>con calma, <span>contigo</span></h1>')
+sub('<h1>body and <span>mindfulness</span></h1>', '<h1>cuerpo y <span>mente</span></h1>')
 
 # tema por defecto: el de la marca (sustituye al neón morado/fosforito)
 sub(" neon:{n:'Neón original',d:'Morado, amarillo y naranja fosforito'},",
@@ -173,14 +180,14 @@ open(p, 'w', encoding='utf-8').write(h)
 
 # ---------------------------------------------------------------- manifest
 man = {
-  "name": "Con calma, contigo · The Green Wellness Center",
-  "short_name": "Con calma",
+  "name": NAME,
+  "short_name": NAME,
   "description": "Relajación guiada, movilidad y ejercicio suave de The Green Wellness Center.",
   "lang": "es", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
   "background_color": BG, "theme_color": THEME,
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-splash-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-splash-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
@@ -194,7 +201,7 @@ for root, _, fs in os.walk(OUT):
         if rel != 'sw.js': files.append(rel)
 relax = sorted(f for f in files if f.startswith('relax/'))
 shell = ['./'] + sorted(f for f in files if not f.startswith('relax/'))
-sw = '''/* The Green Wellness Center · Con calma, contigo — service worker (%(v)s) */
+sw = '''/* The Green Wellness Center · Cuerpo y Mente — service worker (%(v)s) */
 const V='tgwc-%(v)s';
 const SHELL=%(shell)s;
 const RELAX=%(relax)s;
