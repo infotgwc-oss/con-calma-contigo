@@ -228,6 +228,9 @@ if HIDE_FUERZA:
 
 open(p, 'w', encoding='utf-8').write(h)
 
+exec(open('aperturas.py', encoding='utf-8').read(), globals())
+aperturas(f'{OUT}/relax')
+
 # ---------------------------------------------------------------- voces más ligeras
 # Las voces de relajación (relax/*.mp3) son lo que más pesa. Se recomprimen aquí, al generar la versión de pacientes:
 # MP3 mono, 24 kHz, VBR calidad 4 (las pausas largas casi no ocupan). Mismo nombre y misma duración; la app original no se toca.
