@@ -30,6 +30,7 @@ jobs:
           ls remote-img | wc -l
       - name: Generar la versión de pacientes
         run: |
+          sudo apt-get install -y -qq ffmpeg
           pip install pillow cairosvg
           python3 build.py
           touch site/.nojekyll

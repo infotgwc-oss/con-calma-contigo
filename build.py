@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v11'
+VERSION = 'v12'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -224,6 +224,24 @@ if HIDE_FUERZA:
     sub('<button type="button" id="mF">', '<button type="button" id="mF" hidden style="display:none">')
 
 open(p, 'w', encoding='utf-8').write(h)
+
+# ---------------------------------------------------------------- voces más ligeras
+# Las voces de relajación (relax/*.mp3) son lo que más pesa. Se recomprimen aquí, al generar la versión de pacientes:
+# MP3 mono, 24 kHz, VBR calidad 4 (las pausas largas casi no ocupan). Mismo nombre y misma duración; la app original no se toca.
+import subprocess
+def _dur(f):
+    return float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True,check=True).stdout.strip())
+_antes = _despues = 0
+for f in sorted(os.listdir(f'{OUT}/relax')):
+    if not f.endswith('.mp3'): continue
+    src = f'{OUT}/relax/{f}'; tmp = f'{OUT}/relax/_{f}'
+    d0 = _dur(src)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-map_metadata','-1','-ac','1','-ar','24000','-c:a','libmp3lame','-q:a','4',tmp],check=True)
+    if abs(_dur(tmp) - d0) > 0.3: sys.exit(f'LA DURACIÓN CAMBIA en {f}: {d0} -> {_dur(tmp)}')
+    a, b = os.path.getsize(src), os.path.getsize(tmp)
+    if b < a: os.replace(tmp, src); _antes += a; _despues += b
+    else: os.remove(tmp); _antes += a; _despues += a
+print(f'voces: {_antes/1e6:.1f} MB -> {_despues/1e6:.1f} MB')
 
 # ---------------------------------------------------------------- manifest
 man = {
