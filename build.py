@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v15'
+VERSION = 'v16'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -39,7 +39,9 @@ def app_icon(size, bleed=False, safe=False):
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if bleed:
-        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * (.207 if safe else .075)); r = int(S * (.125 if safe else .19))   # safe: el móvil solo enseña los 2/3 centrales; el recuadro verde queda dentro con su borde blanco
+        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * (.213 if safe else .075)); r = int(S * (.125 if safe else .19))
+        if safe:   # línea negra en el borde exterior: negro hasta el límite de lo que enseña el móvil y, dentro, el borde blanco
+            d.rectangle((0, 0, S, S), fill=(0, 0, 0, 255)); mw = int(S * .180); d.rounded_rectangle((mw, mw, S - mw, S - mw), int(S * .142), fill=(255, 255, 255, 255))   # safe: el móvil solo enseña los 2/3 centrales; el recuadro verde queda dentro con su borde blanco
     else:
         d.rounded_rectangle((0, 0, S - 1, S - 1), int(S * .225), fill=(255, 255, 255, 255)); m = int(S * .055); r = int(S * .19)
     d.rounded_rectangle((m, m, S - m, S - m), r, fill=(0, 0, 0, 255))
@@ -50,7 +52,7 @@ def app_icon(size, bleed=False, safe=False):
     green = Image.new('RGBA', (w, w), (170, 200, 17, 255))
     cm = Image.new('L', (860, 860), 0); ImageDraw.Draw(cm).ellipse((0, 0, 859, 859), fill=255)
     green = green.resize((w, w), Image.LANCZOS)
-    lw = int(w * .78); lg = Image.new('RGBA', (860, 860), (170, 200, 17, 255)); lg.paste(base, (0, 0), cm); lg = lg.resize((lw, lw), Image.LANCZOS)
+    lw = int(w * (.94 if safe else .78)); lg = Image.new('RGBA', (860, 860), (170, 200, 17, 255)); lg.paste(base, (0, 0), cm); lg = lg.resize((lw, lw), Image.LANCZOS)
     green.paste(lg, ((w - lw) // 2, (w - lw) // 2))   # el logo más pequeño: respira dentro del recuadro y no lo recorta la esquina
     im.paste(green, box[:2], mk)
     return im.resize((size, size), Image.LANCZOS)
