@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v13'
+VERSION = 'v14'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -39,7 +39,7 @@ def app_icon(size, bleed=False, safe=False):
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if bleed:
-        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * (.165 if safe else .075)); r = int(S * (.17 if safe else .19))
+        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * (.207 if safe else .075)); r = int(S * (.125 if safe else .19))   # safe: el móvil solo enseña los 2/3 centrales; el recuadro verde queda dentro con su borde blanco
     else:
         d.rounded_rectangle((0, 0, S - 1, S - 1), int(S * .225), fill=(255, 255, 255, 255)); m = int(S * .055); r = int(S * .19)
     d.rounded_rectangle((m, m, S - m, S - m), r, fill=(0, 0, 0, 255))
