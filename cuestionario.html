@@ -84,7 +84,7 @@
   var ESTG={A:['est-cama-estiron','est-cama-resp','est-cama-torsion','est-cama-isquios','est-cama-gemelo','est-cama-mariposa','est-cama-hombro','est-cama-cuello-giro'],
     S:['est-ext-silla','est-hombros-circ','est-cuello-rot','est-cuello-lat','est-figura4-silla','est-isquio-silla','est-cars-columna'],
     D:['est-gato-vaca','est-hombros-circ','est-cuello-rot','est-flexor-cadera','est-figura4','est-gemelo','est-cuadriceps']};
-  var MINS=[15,30,45,60];
+  var MINS=[15,30,45,60],MW={15:'corto',30:'medio',45:'largo',60:'completo'};
 
   function has(i){return !!X[i]}
   function uniq(a){var s={},o=[];a.forEach(function(i){if(has(i)&&!s[i]){s[i]=1;o.push(i)}});return o}
@@ -172,7 +172,7 @@
       eq.silla=1;
       if(A.mat==='material'){(A.eq||[]).forEach(function(q){eq[q]=1})}
     }else{eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}}
-    S.eq=Object.assign(S.eq||{},eq);
+    eq.cama=1;S.eq=Object.assign(S.eq||{},eq);
     S.sv={};S.svOn={};
     delete S.cus;delete S.cue;
     var sets=P.e>=3?3:2, rest=P.e>=3?40:45, sel=MINS.indexOf(A.min);if(sel<0)sel=1;
@@ -184,14 +184,14 @@
         var s=null;
         if(fit&&d<6)s=fitDay(d,zon,m);
         if(!s)s=fill(lf,m,m<=15?2:sets,rest);
-        LF.push({n:m+' min · '+tag,s:s,o:{},d:hoy});
+        LF.push({n:tag+' · '+MW[m],s:s,o:{},d:hoy,m:m});
         var t=fit?fitEst(zon,m):null;
         if(!t)t=fillE(le,m);
-        LE.push({n:m+' min · Estirar',s:t,o:{},d:hoy});
+        LE.push({n:'Estirar · '+MW[m],s:t,o:{},d:hoy,m:m});
       });
-      if(!fit&&P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama · '+A.min+' min',s:cf,o:{},d:hoy})}
-      if(fit){var cf2=fill(uniq(GEN_F.A),Math.min(A.min,20),2,45);LF.push({n:'En la cama · '+Math.min(A.min,20)+' min',s:cf2,o:{},d:hoy})}
-      var bed=uniq(ESTG.A);LE.push({n:'En la cama · '+Math.min(A.min,30)+' min',s:fillE(bed,Math.min(A.min,30)),o:{},d:hoy});
+      if(!fit&&P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama',s:cf,o:{},d:hoy})}
+      if(fit){var cf2=fill(uniq(GEN_F.A),Math.min(A.min,20),2,45);LF.push({n:'En la cama',s:cf2,o:{},d:hoy})}
+      var bed=uniq(ESTG.A);LE.push({n:'En la cama',s:fillE(bed,Math.min(A.min,30)),o:{},d:hoy});
       S.sv['f'+d]=LF;S.sv['e'+d]=LE;S.svOn['f'+d]=sel;S.svOn['e'+d]=sel;
     }
     S.svSeed=3;

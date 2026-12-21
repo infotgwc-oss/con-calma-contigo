@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v12'
+VERSION = 'v13'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -32,14 +32,14 @@ def icon(size, scale, bg=LIME, logo=LOGO):
     im.alpha_composite(lg, ((size - w) // 2, (size - h) // 2))
     return im.convert('RGB')
 from PIL import ImageDraw
-def app_icon(size, bleed=False):
+def app_icon(size, bleed=False, safe=False):
     """Icono con la forma de las apps del móvil (cuadrado redondeado) y borde blanco; bleed=True: a sangre, para que el móvil lo recorte con su forma"""
     S = 1024
     base = Image.open('icono-base.png').convert('RGBA').crop((110, 110, 970, 970))
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if bleed:
-        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * .075); r = int(S * .19)
+        d.rectangle((0, 0, S, S), fill=(255, 255, 255, 255)); m = int(S * (.165 if safe else .075)); r = int(S * (.17 if safe else .19))
     else:
         d.rounded_rectangle((0, 0, S - 1, S - 1), int(S * .225), fill=(255, 255, 255, 255)); m = int(S * .055); r = int(S * .19)
     d.rounded_rectangle((m, m, S - m, S - m), r, fill=(0, 0, 0, 255))
@@ -49,11 +49,13 @@ def app_icon(size, bleed=False):
     mk = Image.new('L', (w, w), 0); ImageDraw.Draw(mk).rounded_rectangle((0, 0, w - 1, w - 1), r - k, fill=255)
     green = Image.new('RGBA', (w, w), (170, 200, 17, 255))
     cm = Image.new('L', (860, 860), 0); ImageDraw.Draw(cm).ellipse((0, 0, 859, 859), fill=255)
-    green.paste(base, (0, 0), cm); green = green.resize((w, w), Image.LANCZOS)
+    green = green.resize((w, w), Image.LANCZOS)
+    lw = int(w * .78); lg = Image.new('RGBA', (860, 860), (170, 200, 17, 255)); lg.paste(base, (0, 0), cm); lg = lg.resize((lw, lw), Image.LANCZOS)
+    green.paste(lg, ((w - lw) // 2, (w - lw) // 2))   # el logo más pequeño: respira dentro del recuadro y no lo recorta la esquina
     im.paste(green, box[:2], mk)
     return im.resize((size, size), Image.LANCZOS)
 app_icon(512).save(f'{OUT}/icon-512.png')
-app_icon(512, True).save(f'{OUT}/icon-512-maskable.png')
+app_icon(512, True, True).save(f'{OUT}/icon-512-maskable.png')
 app_icon(192).save(f'{OUT}/icon-192.png')
 app_icon(180, True).convert('RGB').save(f'{OUT}/apple-touch-icon.png')
 # icono que usa la pantalla de arranque: logo verde sobre el mismo fondo oscuro de la app, así se ve solo el logo
@@ -217,6 +219,7 @@ extra_html = '''
 })();
 </script>
 '''
+exec(open('parches-v13.py', encoding='utf-8').read(), globals())
 CUEST = open('cuestionario.html', encoding='utf-8').read()
 sub('</body>', extra_html + CUEST + '</body>')
 
