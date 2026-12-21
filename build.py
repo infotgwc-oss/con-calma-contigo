@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v10'
+VERSION = 'v11'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
