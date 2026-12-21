@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v14'
+VERSION = 'v15'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -55,7 +55,7 @@ def app_icon(size, bleed=False, safe=False):
     im.paste(green, box[:2], mk)
     return im.resize((size, size), Image.LANCZOS)
 app_icon(512).save(f'{OUT}/icon-512.png')
-app_icon(512, True, True).save(f'{OUT}/icon-512-maskable.png')
+app_icon(512, True, True).save(f'{OUT}/icon-512-maskable-{VERSION}.png')   # el nombre lleva la versión: así ni el navegador ni el móvil reutilizan el icono anterior
 app_icon(192).save(f'{OUT}/icon-192.png')
 app_icon(180, True).convert('RGB').save(f'{OUT}/apple-touch-icon.png')
 # icono que usa la pantalla de arranque: logo verde sobre el mismo fondo oscuro de la app, así se ve solo el logo
@@ -259,7 +259,7 @@ man = {
   "icons": [
     {"src": "icon-splash-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icon-splash-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "icon-512-maskable-%s.png" % VERSION, "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
 json.dump(man, open(f'{OUT}/manifest.webmanifest', 'w'), ensure_ascii=False, indent=2)
