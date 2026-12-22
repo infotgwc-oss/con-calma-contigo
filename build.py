@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v17'
+VERSION = 'v18'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -97,6 +97,13 @@ sub('<meta name="viewport" content="width=device-width, initial-scale=1, viewpor
     '<script>(function(){var f=window.fetch;if(!f)return;window.fetch=function(u,o){try{var x=new URL(typeof u==="string"?u:u.url,location.href);'
     'if(x.origin!==location.origin)return Promise.reject(new TypeError("blocked"))}catch(e){}return f.apply(this,arguments)}})();</script>')
 sub('<title>Body and Mindfulness</title>', f'<title>{NAME} · The Green Wellness Center</title>')
+
+# vídeos 3D de los ejercicios: en la app original se cargan de GitHub; aquí van en el propio sitio (carpeta vid/) y se guardan en el móvil al verlos
+if os.path.isdir('v3/vid'):
+    shutil.copytree('v3/vid', f'{OUT}/vid')
+    sub("const V3B='https://raw.githubusercontent.com/infotgwc-oss/body-and-mindfulness/vid3d/vid/';", "const V3B='vid/';")
+else:
+    sys.exit('FALTAN LOS VÍDEOS 3D (v3/vid): el workflow debe descargar la rama vid3d de body-and-mindfulness')
 
 sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storage/v1/object/public/sug/ex/'+p+'.jpg':'img/'+p+'.jpg';",
     "const picSrc=p=>'img/'+p+'.jpg';")
@@ -273,7 +280,7 @@ for root, _, fs in os.walk(OUT):
         rel = os.path.relpath(os.path.join(root, f), OUT).replace(os.sep, '/')
         if rel != 'sw.js': files.append(rel)
 relax = sorted(f for f in files if f.startswith('relax/'))
-shell = ['./'] + sorted(f for f in files if not f.startswith('relax/'))
+shell = ['./'] + sorted(f for f in files if not f.startswith(('relax/', 'vid/')))   # los vídeos no se bajan al instalar: cada uno se guarda la primera vez que se ve
 sw = '''/* The Green Wellness Center · Cuerpo y Mente — service worker (%(v)s) */
 const V='tgwc-%(v)s';
 const SHELL=%(shell)s;

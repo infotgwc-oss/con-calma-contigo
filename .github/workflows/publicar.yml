@@ -19,6 +19,11 @@ jobs:
         with:
           repository: infotgwc-oss/body-and-mindfulness
           path: bam
+      - uses: actions/checkout@v4
+        with:
+          repository: infotgwc-oss/body-and-mindfulness
+          ref: vid3d
+          path: v3
       - name: Montar la app original
         run: |
           mkdir full
