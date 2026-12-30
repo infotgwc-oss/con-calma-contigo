@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v21'
+VERSION = 'v22'
 NAME = 'Cuerpo y Mente'
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -104,6 +104,11 @@ if os.path.isdir('v3/vid'):
     sub("const V3B='https://raw.githubusercontent.com/infotgwc-oss/body-and-mindfulness/vid3d/vid/';", "const V3B='vid/';")
 else:
     sys.exit('FALTAN LOS VÍDEOS 3D (v3/vid): el workflow debe descargar la rama vid3d de body-and-mindfulness')
+
+# vídeo de demostración: al abrirlo se ve ya la foto del ejercicio y arranca solo (antes salía un recuadro negro hasta pulsar el play)
+sub("""'<details class="vid"><summary>▶ Ver vídeo de demostración</summary><video src="'+vidURL(vidId(e))+'" controls loop muted playsinline preload="none"></video></details>'""",
+    """'<details class="vid" ontoggle="var v=this.querySelector(\\'video\\');if(this.open){v.play().catch(function(){})}else v.pause()"><summary>▶ Ver vídeo de demostración</summary><video src="'+vidURL(vidId(e))+'" poster="'+picSrc(e.pic||e.id)+'" controls loop muted playsinline preload="none"></video></details>'""")
+sub('.vid video{width:100%;border-radius:12px;background:#000;margin-top:6px}', '.vid video{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:12px;background:#fff;margin-top:6px}')
 
 sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storage/v1/object/public/sug/ex/'+p+'.jpg':'img/'+p+'.jpg';",
     "const picSrc=p=>'img/'+p+'.jpg';")
@@ -290,7 +295,8 @@ const V='tgwc-%(v)s';
 const SHELL=%(shell)s;
 const RELAX=%(relax)s;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('tgwc-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+// al cambiar de versión se conservan las sesiones de relajación ya guardadas en el móvil; lo demás se renueva
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{const n=await caches.open(V);for(const k of await caches.keys()){if(!k.startsWith('tgwc-')||k===V)continue;try{const o=await caches.open(k);for(const q of await o.keys()){if(q.url.includes('/relax/')&&!(await n.match(q))){const r=await o.match(q);if(r)await n.put(q,r)}}}catch(err){}await caches.delete(k)}await self.clients.claim()})())});
 async function ranged(e,r){
   const c=await caches.open(V);
   const m=await c.match(r.url);
