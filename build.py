@@ -257,6 +257,10 @@ for f in sorted(os.listdir(f'{OUT}/relax')):
     if b < a: os.replace(tmp, src); _antes += a; _despues += b
     else: os.remove(tmp); _antes += a; _despues += a
 print(f'voces: {_antes/1e6:.1f} MB -> {_despues/1e6:.1f} MB')
+# El aviso del botón de guardar sin conexión lleva el peso real de las voces, medido aquí (antes ponía 70 MB a mano).
+_h = open(p, encoding='utf-8').read()
+if _h.count('Ocupa unos 70 MB.') != 1: sys.exit('NO ENCUENTRO el aviso del peso de las sesiones')
+open(p, 'w', encoding='utf-8').write(_h.replace('Ocupa unos 70 MB.', f'Ocupa unos {round(_despues/1e6)} MB.'))
 
 # ---------------------------------------------------------------- manifest
 man = {
