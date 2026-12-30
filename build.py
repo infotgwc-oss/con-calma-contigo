@@ -147,7 +147,7 @@ sub('<p class="foot" id="sync">Tus pesos y marcas se guardan en este dispositivo
  '<section class="tgbox" id="tgBox" aria-label="Instalar y uso sin conexión">\n'
  '  <div class="tgi" id="tgInst" hidden><p id="tgInstT"></p><button type="button" class="cusbtn" id="tgInstB" hidden>Instalar en mi móvil</button></div>\n'
  '  <button type="button" class="cusbtn" id="tgOff">Guardar las sesiones para usar sin conexión</button>\n'
- '  <p class="tgm" id="tgOffM">Ocupa unos 70 MB. Hazlo con wifi.</p>\n'
+ '  <p class="tgm" id="tgOffM">Las sesiones no van dentro de la app: cada una se descarga la primera vez que la escuchas y se queda guardada. Con este botón, que es opcional, las bajas todas de una vez (unos @@MB@@ MB, mejor con wifi).</p>\n'
  '  <button type="button" class="cusbtn" id="tgRedo">Rehacer mi plan</button>\n'
  '  <p class="tgm">Esta app no sustituye el consejo médico.</p>\n'
  '  <button type="button" class="tgl" id="tgAviso">Aviso importante</button>\n'
@@ -259,8 +259,8 @@ for f in sorted(os.listdir(f'{OUT}/relax')):
 print(f'voces: {_antes/1e6:.1f} MB -> {_despues/1e6:.1f} MB')
 # El aviso del botón de guardar sin conexión lleva el peso real de las voces, medido aquí (antes ponía 70 MB a mano).
 _h = open(p, encoding='utf-8').read()
-if _h.count('Ocupa unos 70 MB.') != 1: sys.exit('NO ENCUENTRO el aviso del peso de las sesiones')
-open(p, 'w', encoding='utf-8').write(_h.replace('Ocupa unos 70 MB.', f'Ocupa unos {round(_despues/1e6)} MB.'))
+if _h.count('@@MB@@') != 1: sys.exit('NO ENCUENTRO el aviso del peso de las sesiones')
+open(p, 'w', encoding='utf-8').write(_h.replace('@@MB@@', str(round(_despues/1e6))))
 
 # ---------------------------------------------------------------- manifest
 man = {
