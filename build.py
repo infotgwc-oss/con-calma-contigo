@@ -205,12 +205,16 @@ extra_html = '''
   var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   var inst=$('tgInst'),instT=$('tgInstT'),instB=$('tgInstB'),dp=null;
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  /* Brave, Firefox y DuckDuckGo en Android solo crean un acceso directo, y Android le pone encima el símbolo del navegador */
+  var otro=!ios&&/android/i.test(navigator.userAgent)&&(!!navigator.brave||/Firefox|DuckDuckGo/i.test(navigator.userAgent));
+  var avisoNav='Para que el icono salga limpio, sin el símbolo del navegador, abre esta misma dirección en Chrome e instálala desde allí. Hazlo antes de empezar: lo que guardes en este navegador no pasa a Chrome.';
   if(!standalone){
     inst.hidden=false;
     if(ios){instT.textContent='Para tenerla como una aplicación: pulsa el botón Compartir (el cuadrado con una flecha) y elige «Añadir a pantalla de inicio». Así tus datos se conservan.'}
+    else if(otro){instT.textContent=avisoNav}
     else{instT.textContent='Puedes instalarla para abrirla como una aplicación más: menú del navegador (tres puntos) y «Instalar aplicación» o «Añadir a pantalla de inicio».'}
   }
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(!standalone){inst.hidden=false;instT.textContent='Instálala para abrirla como una aplicación más.';instB.hidden=false}});
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(!standalone){inst.hidden=false;instT.textContent=otro?avisoNav:'Instálala para abrirla como una aplicación más.';instB.hidden=otro}});
   instB.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;instB.hidden=true})});
   window.addEventListener('appinstalled',function(){inst.hidden=true});
 
