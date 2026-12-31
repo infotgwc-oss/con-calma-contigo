@@ -111,7 +111,7 @@ sub("""'<details class="vid"><summary>▶ Ver vídeo de demostración</summary><
 sub('.vid video{width:100%;border-radius:12px;background:#000;margin-top:6px}', '.vid video{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:12px;background:#fff;margin-top:6px}')
 
 sub("const picSrc=p=>IMR.has(p)?'https://jleiuojdkcsqhedsibza.supabase.co/storage/v1/object/public/sug/ex/'+p+'.jpg':'img/'+p+'.jpg';",
-    "const picSrc=p=>'img/'+p+'.jpg';")
+    "const picSrc=p=>'img/'+p+'.jpg?%s';" % VERSION)   # la versión en la dirección: un móvil con fotos antiguas guardadas pide las nuevas aunque no haya renovado su caché
 
 # marca en la cabecera
 sub('<h1>body and <span>mindfulness</span></h1>', '<h1><i class="b1">cuerpo</i><b class="b2">y mente</b></h1>')
@@ -289,7 +289,7 @@ for root, _, fs in os.walk(OUT):
         rel = os.path.relpath(os.path.join(root, f), OUT).replace(os.sep, '/')
         if rel != 'sw.js': files.append(rel)
 relax = sorted(f for f in files if f.startswith('relax/'))
-shell = ['./'] + sorted(f for f in files if not f.startswith(('relax/', 'vid/')))   # los vídeos no se bajan al instalar: cada uno se guarda la primera vez que se ve
+shell = ['./'] + sorted((f + '?' + VERSION if f.startswith('img/') and not f.startswith('img/eq-') else f) for f in files if not f.startswith(('relax/', 'vid/')))   # los vídeos no se bajan al instalar: cada uno se guarda la primera vez que se ve
 sw = '''/* The Green Wellness Center · Cuerpo y Mente — service worker (%(v)s) */
 const V='tgwc-%(v)s';
 const SHELL=%(shell)s;
