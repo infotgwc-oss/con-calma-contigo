@@ -39,6 +39,12 @@
 .obf .obnext:disabled{opacity:.4}
 .obf .obback[hidden]{display:none}
 .obf.solo{grid-template-columns:1fr}
+.eqgen{position:sticky;bottom:-32px;z-index:2;display:grid;gap:8px;margin-top:4px;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg,#11190f) 86%,transparent)}
+.eqgen p{margin:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#2f3d2f);background:var(--bg,#11190f);font-size:15px;line-height:1.45;color:var(--ink,#eef2e8)}
+.eqgen p[hidden],.eqgen button[hidden]{display:none}
+.eqgen button{min-height:54px;border-radius:14px;font:700 17px/1.2 var(--body,system-ui);padding:10px 14px;cursor:pointer;border:2px solid var(--accent,#aac811);background:var(--accent,#aac811);color:#11190f}
+.eqgen #eqGenNo{background:transparent;color:var(--ink,#eef2e8);border-color:var(--line,#2f3d2f)}
+.eqgen.hot p{border-color:var(--accent,#aac811)}
 .obalt{background:transparent!important;color:var(--ink,#eef2e8)!important;border:2px solid var(--line,#2f3d2f)!important}
 </style>
 <script>
@@ -85,6 +91,48 @@
     S:['est-ext-silla','est-hombros-circ','est-cuello-rot','est-cuello-lat','est-figura4-silla','est-isquio-silla','est-cars-columna'],
     D:['est-gato-vaca','est-hombros-circ','est-cuello-rot','est-flexor-cadera','est-figura4','est-gemelo','est-cuadriceps']};
   var MINS=[15,30,45,60],MW={15:'corto',30:'medio',45:'largo',60:'completo'};
+  /* ---------- material (31 dic): ejercicios que cada aparato añade a un plan suave ----------
+     A en la cama · S sentado · P de pie con apoyo en la silla · D de pie sin apoyo · F en el suelo */
+  var GEARF={
+    esterilla:{F:['pelvic-tilt','glute-bridge','abduccion-lado','pil-puente-hombros','patada-gluteo','pil-circulos-pierna','elev-piernas','pil-patada-lateral'],D:['pil-natacion','flex-rodillas','pil-una-pierna']},
+    gomas:{S:['pull-apart','band-pulldown','band-chest-press'],P:['band-abduction'],D:['band-squat','band-hammer-curl','band-rdl','band-lateral-raise','band-front-raise'],F:['band-row']},
+    manc:{S:['concentration-curl','hammer-curl','lateral-raise','single-overhead-ext','waiter-curl'],D:['db-squat','bicep-curl','shoulder-press','db-calf-raise','dumbbell-row','front-raise'],F:['db-floor-press','frog-pumps']},
+    tobilleras:{A:['ankle-straight-leg-raise'],S:['ankle-leg-ext'],P:['ankle-hip-abd-standing','ankle-hip-ext-standing','ankle-leg-curl-standing'],F:['ankle-straight-leg-raise','ankle-leg-raise','donkey-kick','ankle-fire-hydrant']},
+    kb:{D:['kb-goblet-squat','kb-curl','kb-sumo-squat','kb-around-world']},
+    trx:{P:['trx-squat'],D:['trx-row']}
+  };
+  var GEARE={
+    esterilla:{F:['est-rodilla-pecho','est-gato-vaca','yoga-puente','est-figura4','yoga-langosta','yoga-relajacion'],D:['yoga-perro','yoga-guerrero1','yoga-guerrero2']},
+    roller:{F:['est-roller-espalda']}
+  };
+  var LEGS=['gluteo','abductor','cuadriceps','isquios','sentadilla','bisagra','zancada','gemelo'],ARMS=['biceps','triceps','hombro','hombro-lat','hombro-post','pecho','escapular','remo','traccion','antebrazo'];
+  var DAYCAT=[LEGS,['pilates','core-flex','core-estable','lumbar'],ARMS,LEGS,null,null,null];
+  var GSRC={}; /* ejercicio -> aparato por el que ha entrado en el plan */
+  function floorOK(P){ /* ¿se le pueden proponer ejercicios en el suelo? */
+    if(P.p==='D'||P.p==='F')return true;
+    if(P.p==='A')return false;
+    return !(A.cai==='caida'||A.cai==='varias')&&!(A.sil==='no'||A.sil==='ayuda');
+  }
+  function gear(T,P,d){
+    var L=P.p==='A'?['A']:P.p==='B'?['S']:P.p==='C'?['S','P']:['S','P','D'],cols=[],dc=DAYCAT[d];
+    if(floorOK(P)&&(P.p==='D'||P.p==='F'||S.eq.esterilla))L.push('F'); /* fuera de los perfiles que ya trabajan en el suelo, solo si ha marcado la esterilla */
+    EQ.forEach(function(q){
+      var k=q[0],g=T[k];if(!g||!S.eq[k])return;
+      var ids=[];L.forEach(function(v){ids=ids.concat(g[v]||[])});
+      ids=rot(uniq(ids).filter(function(i){return avail(X[i])}),d);
+      if(dc){var a=ids.filter(function(i){return dc.indexOf(X[i].cat)>=0});ids=a.concat(ids.filter(function(i){return a.indexOf(i)<0}))}
+      if(ids.length)cols.push({k:k,ids:ids});
+    });
+    cols=rot(cols,d);
+    var out=[],any=true,r=0; /* un ejercicio de cada aparato por turno */
+    while(any){any=false;cols.forEach(function(c){if(r<c.ids.length){if(out.indexOf(c.ids[r])<0){out.push(c.ids[r]);if(!GSRC[c.ids[r]])GSRC[c.ids[r]]=c.k}any=true}});r++}
+    return out;
+  }
+  function mix(base,g,q){ /* los q primeros del material se alternan con los del plan; el resto va al final */
+    var head=g.slice(0,q),tail=g.slice(q),b=base.filter(function(i){return head.indexOf(i)<0}),out=[],i=0,j=0;
+    while(i<head.length||j<b.length){if(i<head.length)out.push(head[i++]);if(j<b.length)out.push(b[j++])}
+    return uniq(out.concat(tail));
+  }
 
   function has(i){return !!X[i]}
   function uniq(a){var s={},o=[];a.forEach(function(i){if(has(i)&&!s[i]){s[i]=1;o.push(i)}});return o}
@@ -107,7 +155,7 @@
     zon.forEach(function(z){if(ZF[z])zs=zs.concat(rot(ZF[z][key]||[],d))});
     var emph=(DAYF[P.p]||[])[d]||[];
     var gen=GEN_F[P.p];
-    var l=uniq(zs.concat(emph).concat(rot(gen,d)));
+    var l=mix(uniq(zs.concat(emph).concat(rot(gen,d))),gear(GEARF,P,d),d>=5?2:4);
     var dif=P.e;
     return l.filter(function(i){return (X[i].dif||1)<=Math.max(1,dif)+ (P.p==='D'?1:0)});
   }
@@ -115,7 +163,7 @@
     var key=lvl(P.p),zs=[];
     zon.forEach(function(z){var q=ZE[z];if(!q)return;var base=(q[key]||[]);var ex=[];if(P.p==='C')ex=q.P||[];if(P.p==='D')ex=(q.P||[]);zs=zs.concat(rot(base.concat(ex),d))});
     var gen=P.p==='C'?ESTG.S.concat(['est-lateral-pie']):ESTG[key];
-    return uniq(zs.concat(rot(gen,d)));
+    return mix(uniq(zs.concat(rot(gen,d))),gear(GEARE,P,d),3);
   }
   function fill(ids,min,sets,rest){
     var budget=min*60,used=0,out=[];
@@ -152,6 +200,7 @@
     var g=FITG[d];
     if(!g)return null;
     g=g.slice();
+    if((d===2||d===5)&&S.eq.esterilla)g.push('pilates');
     if(d===1||d===3)zon.forEach(function(z){(ZGF[z]||[]).forEach(function(x){if(g.indexOf(x)<0)g.push(x)})});
     var r=null;try{r=cusBuild(m,g,rm)}catch(e){r=null}
     return r&&r.s&&r.s.length?r.s:null;
@@ -159,22 +208,31 @@
   function fitEst(zon,m){
     var g=[];zon.forEach(function(z){var x=ZGE[z];if(x&&g.indexOf(x)<0)g.push(x)});
     if(!g.length)g=['columna','caderas','piernas','hombros'];
+    if(S.eq.esterilla&&g.indexOf('yoga')<0)g.push('yoga');
     var lv=A.int==='intensa'?3:A.int==='media'?2:1,r=null;
     try{r=cueBuild(m,g,lv)}catch(e){r=null}
     return r&&r.s&&r.s.length?r.s:null;
   }
-  function build(){
+  function build(keep){ /* keep: se respeta el material marcado en «Mi material» y los entrenos creados a mano */
     var P=prof(A),zon=A.zon.slice(),hoy=new Date().toISOString().slice(0,10);
     var fit=P.p==='F';
     setDS(fit);
-    var eq={}; for(var k in S.eq)eq[k]=0;
-    if(fit){
-      eq.silla=1;
-      if(A.mat==='material'){(A.eq||[]).forEach(function(q){eq[q]=1})}
-    }else{eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}}
-    eq.cama=1;S.eq=Object.assign(S.eq||{},eq);
+    if(!keep){
+      var eq={}; for(var k in S.eq)eq[k]=0;
+      if(fit){
+        eq.silla=1;
+        if(A.mat==='material'){(A.eq||[]).forEach(function(q){eq[q]=1})}
+      }else{eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}}
+      eq.cama=1;S.eq=Object.assign(S.eq||{},eq);
+    }else if(fit){
+      A.eq=EQ.filter(function(q){return S.eq[q[0]]}).map(function(q){return q[0]});
+      A.mat=A.eq.some(function(q){return q!=='cama'&&q!=='silla'})?'material':'cuerpo';
+    }
+    var old=keep?(S.sv||{}):{};
     S.sv={};S.svOn={};
-    delete S.cus;delete S.cue;
+    if(!keep){delete S.cus;delete S.cue}
+    GSRC={};window.TGW_GEAR=1; /* en las sesiones de fuerza van primero los ejercicios que usan el material marcado */
+    try{
     var sets=P.e>=3?3:2, rest=P.e>=3?40:45, sel=MINS.indexOf(A.min);if(sel<0)sel=1;
     for(var d=0;d<7;d++){
       var Pd=fit&&d===6?{p:'D',e:3}:P;
@@ -184,15 +242,22 @@
         var s=null;
         if(fit&&d<6)s=fitDay(d,zon,m);
         if(!s)s=fill(lf,m,m<=15?2:sets,rest);
-        LF.push({n:tag+' · '+MW[m],s:s,o:{},d:hoy,m:m});
+        LF.push({n:tag+' · '+MW[m],s:s,o:{},d:hoy,m:m,g:1});
         var t=fit?fitEst(zon,m):null;
         if(!t)t=fillE(le,m);
-        LE.push({n:'Estirar · '+MW[m],s:t,o:{},d:hoy,m:m});
+        LE.push({n:'Estirar · '+MW[m],s:t,o:{},d:hoy,m:m,g:1});
       });
-      if(!fit&&P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama',s:cf,o:{},d:hoy})}
-      if(fit){var cf2=fill(uniq(GEN_F.A),Math.min(A.min,20),2,45);LF.push({n:'En la cama',s:cf2,o:{},d:hoy})}
-      var bed=uniq(ESTG.A);LE.push({n:'En la cama',s:fillE(bed,Math.min(A.min,30)),o:{},d:hoy});
+      if(!fit&&P.p!=='A'){var cf=fill(uniq(GEN_F.A),A.min,2,45);LF.push({n:'En la cama',s:cf,o:{},d:hoy,g:1})}
+      if(fit){var cf2=fill(uniq(GEN_F.A),Math.min(A.min,20),2,45);LF.push({n:'En la cama',s:cf2,o:{},d:hoy,g:1})}
+      var bed=uniq(ESTG.A);LE.push({n:'En la cama',s:fillE(bed,Math.min(A.min,30)),o:{},d:hoy,g:1});
+      /* los entrenos que la persona creó a mano se conservan detrás de los nuevos */
+      [['f',LF],['e',LE]].forEach(function(z){(old[z[0]+d]||[]).forEach(function(e){if(e&&!e.g&&!e.m&&e.n!=='En la cama'&&z[1].length<SVMAX)z[1].push(e)})});
       S.sv['f'+d]=LF;S.sv['e'+d]=LE;S.svOn['f'+d]=sel;S.svOn['e'+d]=sel;
+    }
+    }finally{window.TGW_GEAR=0}
+    if(!fit){ /* plan suave: los ejercicios con peso que entran por el material empiezan con el más ligero que tenga */
+      var lightest=function(q){var w=(S.wt&&S.wt[q]||[]).slice().sort(function(a,b){return a-b});return w.length?w[0]:0};
+      for(var gi in GSRC){var ge=X[gi];if(!ge||ge.k==='none'||!ge.k||S.kg[gi]!==undefined)continue;S.kg[gi]=ge.eq.indexOf('manc')>=0?lightest('manc'):ge.eq.indexOf('kb')>=0?lightest('kb'):0}
     }
     S.svSeed=3;
     S.ob={v:2,mov:A.mov,sil:A.sil,cai:A.cai,zon:zon,min:A.min,int:A.int,mat:A.mat,eq:(A.eq||[]).slice(),p:P.p,e:P.e,t:Date.now()};
@@ -321,6 +386,44 @@
     step=from||0;ov.hidden=false;document.body.style.overflow='hidden';draw();
   }
   window.tgwcPlan=function(){var o=S.ob;if(o){A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).slice(),min:o.min,int:o.int||null,mat:o.mat||null,eq:(o.eq||[]).slice()}}ok0=true;open(1)};
+  /* ---------- «Mi material»: generar entrenos nuevos con el material marcado ---------- */
+  function gearUse(){ /* aparato -> nº de ejercicios distintos que lo usan en los entrenos generados */
+    var use={};
+    for(var k in S.sv)(S.sv[k]||[]).forEach(function(e){if(!e.g)return;(e.s||[]).forEach(function(x){
+      var ex=X[x[0]];if(!ex||ex.wu)return;var ks=ex.eq.slice();if(GSRC[x[0]]&&ks.indexOf(GSRC[x[0]])<0)ks.push(GSRC[x[0]]);
+      ks.forEach(function(q){(use[q]=use[q]||{})[x[0]]=1})})});
+    var n={};for(var q in use)n[q]=Object.keys(use[q]).length;return n;
+  }
+  window.tgwcRegen=function(){ /* devuelve el texto del resultado, o null si aún no hay plan */
+    var o=S.ob;if(!o||!o.v)return null;
+    A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).filter(function(z){return z!=='ninguna'}),min:o.min,int:o.int||null,mat:o.mat||null,eq:(o.eq||[]).slice()};
+    var P=build(true),use=gearUse(),si=[],no=[];
+    EQ.forEach(function(q){var k=q[0];if(!S.eq[k]||k==='manc10'||k==='cinta'||k==='cama'||k==='silla')return;
+      if(use[k])si.push(q[1]+' ('+use[k]+(use[k]===1?' ejercicio)':' ejercicios)'));else no.push(q[1])});
+    var t='Listo: tienes entrenos nuevos para los 7 días.';
+    if(si.length)t+=' Usan: '+si.join(', ')+'.';
+    if(no.length)t+=' Para tu plan actual no hay ejercicios con: '+no.join(', ')+'.';
+    if(S.eq.esterilla&&!floorOK(P))t+=' No se añaden ejercicios en el suelo'+(P.p==='A'?' porque tu plan es en la cama':' porque indicaste caídas recientes o que necesitas ayuda para levantarte')+'. Si ha cambiado, pulsa «Rehacer mi plan».';
+    return t;
+  };
+  (function(){
+    var box=$('eqGen'),b=$('eqGenB'),no=$('eqGenNo'),m=$('eqGenM'),sh=$('cfgSheet');if(!box||!b||!sh)return;
+    var st=0;
+    function set(n,txt){st=n;m.textContent=txt||'';m.hidden=!txt;box.className='eqgen'+(n===1?' ask':n===3?' hot':'');no.hidden=n!==1;
+      b.textContent=n===1?'Sí, generar':n===2?'Ver el entreno de hoy':'✨ Generar entrenos nuevos con este material'}
+    b.addEventListener('click',function(){
+      if(st===2){sh.hidden=true;set(0);try{window.scrollTo(0,0)}catch(e){}return}
+      if(st!==1){
+        if(!S.ob||!S.ob.v){sh.hidden=true;window.tgwcPlan();return}
+        set(1,'Se crean entrenos nuevos para los 7 días con el material marcado y sustituyen a los de ahora. Tus pesos, tus marcas y los entrenos que hayas creado tú se conservan.');return}
+      var t=null;try{t=window.tgwcRegen()}catch(e){t=null}
+      if(t)set(2,t);else set(0,'No se han podido generar. Prueba con «Rehacer mi plan».');
+      try{drawCfg()}catch(e){}
+    });
+    no.addEventListener('click',function(){set(0)});
+    sh.addEventListener('click',function(e){var q=e.target.closest&&e.target.closest('[data-eq]');if(q&&st!==1)setTimeout(function(){set(3,'Has cambiado tu material. Pulsa el botón para que tus entrenos lo usen.')},0)});
+    var cb=document.getElementById('cfgBtn');if(cb)cb.addEventListener('click',function(){set(0)});
+  })();
   var redo=$('tgRedo');if(redo)redo.addEventListener('click',function(){window.tgwcPlan()});
   if(S.ob&&S.ob.v){setDS(S.ob.p==='F');try{render()}catch(e){}}
   else open(0);

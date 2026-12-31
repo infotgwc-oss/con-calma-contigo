@@ -238,6 +238,18 @@ extra_html = '''
 </script>
 '''
 exec(open('parches-v13.py', encoding='utf-8').read(), globals())
+
+# «Mi material»: botón para generar entrenos nuevos con el material marcado (la lógica va en cuestionario.html)
+sub('<p class="mut">Marca lo que tienes. La rutina cambia sola los ejercicios que no puedas hacer y el botón de cambiar solo ofrece los que sí.</p>',
+    '<p class="mut">Marca lo que tienes. Si quitas algo, la rutina cambia sola los ejercicios que ya no puedas hacer. Si añades material, pulsa «Generar entrenos nuevos» para que tus entrenos lo usen.</p>')
+sub('<div class="eqlist" id="eqList"></div>',
+    '<div class="eqlist" id="eqList"></div>\n'
+    '  <div class="eqgen" id="eqGen"><p id="eqGenM" hidden role="status"></p>'
+    '<button type="button" id="eqGenB">✨ Generar entrenos nuevos con este material</button>'
+    '<button type="button" id="eqGenNo" hidden>Cancelar</button></div>')
+# al generar el plan, en cada grupo muscular van primero los ejercicios que usan el material marcado (no cuentan la silla ni la cama)
+sub("Object.values(by).forEach(l=>l.sort((a,b)=>(b.k!=='none')-(a.k!=='none')));",
+    "const gr=e=>window.TGW_GEAR&&e.eq.some(k=>k!=='silla'&&k!=='cama')?1:0;Object.values(by).forEach(l=>l.sort((a,b)=>gr(b)-gr(a)||(b.k!=='none')-(a.k!=='none')));")
 CUEST = open('cuestionario.html', encoding='utf-8').read()
 sub('</body>', extra_html + CUEST + '</body>')
 
