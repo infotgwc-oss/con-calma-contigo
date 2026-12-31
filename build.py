@@ -18,6 +18,14 @@ HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión
 THEME = '#11190f'; BG = '#11190f'
 VERSION = 'v22'
 NAME = 'Cuerpo y Mente'
+# Versión que se ve al abrir la app: VERSION + número de publicación + fecha. VERSION solo sube en los cambios grandes
+# (renueva lo guardado en el móvil); el número de publicación sube solo cada vez que se publica, así dos móviles se pueden comparar.
+import datetime
+try:
+    from zoneinfo import ZoneInfo; _hoy = datetime.datetime.now(ZoneInfo('Europe/Madrid'))
+except Exception: _hoy = datetime.datetime.now()
+_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+VER_TXT = 'Versión %s.%s · %d %s %d, %s' % (VERSION[1:], os.environ.get('GITHUB_RUN_NUMBER', '0'), _hoy.day, _MES[_hoy.month - 1], _hoy.year, _hoy.strftime('%H:%M'))
 
 if os.path.exists(OUT): shutil.rmtree(OUT)
 shutil.copytree(SRC, OUT)
@@ -155,6 +163,7 @@ sub('<p class="foot" id="sync">Tus pesos y marcas se guardan en este dispositivo
  '  <p class="tgm" id="tgOffM">Las sesiones no van dentro de la app: cada una se descarga la primera vez que la escuchas y se queda guardada. Con este botón, que es opcional, las bajas todas de una vez (unos @@MB@@ MB, mejor con wifi).</p>\n'
  '  <button type="button" class="cusbtn" id="tgRedo">Rehacer mi plan</button>\n'
  '  <p class="tgm">Esta app no sustituye el consejo médico.</p>\n'
+ '  <p class="tgm" id="tgVer">' + VER_TXT + '</p>\n'
  '  <button type="button" class="tgl" id="tgAviso">Aviso importante</button>\n'
  '</section>')
 
@@ -170,7 +179,11 @@ extra_html = '''
     <button type="button" class="cusgo" id="tgAvOk">Lo he leído y lo entiendo</button>
   </div>
 </div>
+<div class="tgver" id="tgVerT" aria-hidden="true">@@VER@@</div>
 <style id="pacientes">
+/* la versión se enseña unos segundos al abrir la app (y queda siempre escrita al final de la pantalla) */
+.tgver{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:12000;max-width:92vw;white-space:nowrap;padding:9px 16px;border-radius:999px;background:rgba(17,25,15,.94);color:#eef2e8;border:1px solid #AAC811;font:600 14px/1.2 var(--body,system-ui);pointer-events:none;animation:tgver 6s ease forwards}
+@keyframes tgver{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 .top h1{gap:1px!important}.top h1 .b1{font:600 11px/1 "Quicksand",var(--body);font-style:normal;color:#fff;letter-spacing:.08em}.top h1 .b2{font:800 22px/1 "Quicksand",var(--body);color:#AAC811;letter-spacing:.01em}
 /* versión de pacientes: sin ranking, puntos, niveles ni sugerencias */
 .ptbar,.lvpill,#lvSheet,.sugbtn,#sugSheet,.hola{display:none!important}
@@ -251,7 +264,7 @@ sub('<div class="eqlist" id="eqList"></div>',
 sub("Object.values(by).forEach(l=>l.sort((a,b)=>(b.k!=='none')-(a.k!=='none')));",
     "const gr=e=>window.TGW_GEAR&&e.eq.some(k=>k!=='silla'&&k!=='cama')?1:0;Object.values(by).forEach(l=>l.sort((a,b)=>gr(b)-gr(a)||(b.k!=='none')-(a.k!=='none')));")
 CUEST = open('cuestionario.html', encoding='utf-8').read()
-sub('</body>', extra_html + CUEST + '</body>')
+sub('</body>', extra_html.replace('@@VER@@', VER_TXT) + CUEST + '</body>')
 
 if HIDE_FUERZA:
     sub('<button type="button" id="mF">', '<button type="button" id="mF" hidden style="display:none">')
@@ -358,4 +371,5 @@ self.addEventListener('message',e=>{
 });
 ''' % {'v': VERSION, 'shell': json.dumps(shell), 'relax': json.dumps(relax)}
 open(f'{OUT}/sw.js', 'w').write(sw)
+print('version:', VER_TXT)
 print('OK', len(shell), 'archivos de la app +', len(relax), 'audios de relajación')
