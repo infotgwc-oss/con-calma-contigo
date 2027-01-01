@@ -16,7 +16,7 @@ LIME = (170, 200, 17)          # #AAC811, verde de la marca
 DARK = (17, 25, 15)            # #11190f, fondo de la app (el mismo del arranque)
 HIDE_FUERZA = False            # True = quitar la pestaña Fuerza de la versión de pacientes
 THEME = '#11190f'; BG = '#11190f'
-VERSION = 'v22'
+VERSION = 'v23'
 NAME = 'Cuerpo y Mente'
 # Versión que se ve al abrir la app: VERSION + número de publicación + fecha. VERSION solo sube en los cambios grandes
 # (renueva lo guardado en el móvil); el número de publicación sube solo cada vez que se publica, así dos móviles se pueden comparar.
