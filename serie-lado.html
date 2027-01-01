@@ -1,0 +1,61 @@
+<!-- Serie y lado en grande durante el ejercicio guiado (1 ene 2027): dos tarjetas bajo el vídeo con el número de la serie y el lado actuales -->
+<style>
+.tgss{display:flex;gap:10px;justify-content:center;align-items:stretch;width:100%;max-width:520px;flex:none}
+.tgss[hidden]{display:none}
+.tgc{flex:1;min-width:0;max-width:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(5px,.6vh);padding:min(6px,.8vh) 10px min(9px,1.1vh);border-radius:18px;background:var(--card);border:2px solid var(--accent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 28%,transparent)}
+.tgn{display:flex;align-items:baseline;justify-content:center;gap:7px;white-space:nowrap}
+.tgn small{font:700 min(15px,2vh)/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-right:2px}
+.tgn b{font:700 min(50px,6.4vh)/.88 var(--disp);font-variant-numeric:tabular-nums}
+.tgn span{font:700 min(22px,2.9vh)/1 var(--disp);color:var(--mute)}
+.tgp{display:flex;gap:5px;width:100%;justify-content:center}
+.tgp i{flex:1;max-width:46px;height:min(8px,1vh);border-radius:99px;background:var(--line)}
+.tgp i.ok{background:var(--ok)}
+.tgp i.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.tgc.sd{border-color:var(--rest);box-shadow:0 0 18px color-mix(in srgb,var(--rest) 28%,transparent)}
+.tgc.sd .tgn small{color:var(--rest)}
+.tgc.sd .tgp i.on{background:var(--rest);box-shadow:0 0 8px var(--rest)}
+.tgc.nx{border-style:dashed;box-shadow:none}
+.tgc.sw{animation:tgSw .9s ease-in-out infinite}
+.tgc.in .tgn b{animation:tgIn .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tgSw{0%,100%{transform:scale(1)}50%{transform:scale(1.06);background:color-mix(in srgb,var(--rest) 22%,var(--card))}}
+@keyframes tgIn{0%{transform:scale(1.9);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.tgc.sw,.tgc.in .tgn b{animation:none}}
+/* hueco para las tarjetas: el vídeo y el círculo algo más pequeños y el rótulo animado más contenido */
+.guide.tgon .gvid,.guide.tgon.prep .gvid,.guide.tgon .gstage .ring,.guide.tgon.prep .gstage .ring{width:min(45vw,20vh,250px)!important;height:min(45vw,20vh,250px)!important}
+.guide.tgon .gstage .ring .num,.guide.tgon.prep .gstage .ring .num{font-size:clamp(34px,min(12vw,6.4vh),80px)!important}
+.guide.tgon .ph1 .wv{font-size:1.15em;line-height:1.1;padding:.06em 0 0}
+.guide.tgon .ph2:empty{display:none}
+/* pantallas bajas: el botón «Cómo se hace» cede su sitio (hace lo mismo que el «?» de arriba) */
+@media (max-height:770px){.guide.tgon .ghow{display:none}}
+</style>
+<script>
+(function(){
+  var g=document.getElementById('guide'), st=g&&g.querySelector('.gstage');
+  if(!st||typeof draw!=='function') return;
+  var box=document.createElement('div'); box.className='tgss'; box.id='tgSS'; box.hidden=true;
+  st.parentNode.insertBefore(box,st.nextSibling);
+  var key='', was='';
+  function pips(n,cur,nx){var h='';for(var j=1;j<=n;j++)h+='<i class="'+(j<cur?'ok':j===cur&&!nx?'on':'')+'"></i>';return '<div class="tgp" aria-hidden="true">'+h+'</div>'}
+  function card(cls,lab,n,tot){return '<div class="tgc '+cls+'" role="img" aria-label="'+lab+' '+n+' de '+tot+'"><div class="tgn"><small>'+lab+'</small><b>'+n+'</b><span>de '+tot+'</span></div>'+pips(tot,n,/\bnx\b/.test(cls))+'</div>'}
+  function upd(){
+    var ph=T&&T.g&&!T.fin?T.p[T.pi]:null, ex=ph&&ph.ex, N=ex?(ex.sets||1):0;
+    if(!ex||(N<2&&!ex.side)){if(!box.hidden){box.hidden=true;box.innerHTML='';key=was='';g.classList.remove('tgon')}return}
+    var k=ph.k, rest=k==='rest'||k==='super', s=Math.min(N,rest?ph.s+1:ph.s);
+    var sd=!ex.side||rest?0:(k==='switch'||ph.sd==='Lado 2'?2:1);
+    var kk=[ph.i,ex.id,N,s,sd,k==='switch',rest].join('|');
+    if(kk!==key){
+      var a=kk.split('|'), b=was.split('|'), h='';
+      if(N>1) h+=card((rest?'nx':'')+(was&&a[3]!==b[3]?' in':''),rest?'Siguiente serie':'Serie',s,N);
+      if(sd) h+=card('sd'+(k==='switch'?' sw':'')+(was&&a[4]!==b[4]?' in':''),'Lado',sd,2);
+      box.innerHTML=h; box.hidden=false; g.classList.add('tgon'); key=was=kk;
+    }
+    /* la línea pequeña ya no repite la serie ni el lado */
+    var p2=T.ph2, t=p2.textContent, u=t.replace(/^Serie \d+ de \d+(?: · Lado \d)?(?: · |\.?$)/,'');
+    if(k==='rest') u=u.replace(/^Siguiente: serie \d+ de \d+\.$/,'');
+    if(k==='reps') u=u.replace(/^\d+ repeticiones$/,''); /* ya lo dice el círculo */
+    if(u!==t) p2.textContent=u;
+  }
+  var d0=draw;
+  draw=function(){var r=d0.apply(this,arguments);try{upd()}catch(e){}return r};
+})();
+</script>

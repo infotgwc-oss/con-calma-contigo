@@ -264,7 +264,9 @@ sub('<div class="eqlist" id="eqList"></div>',
 sub("Object.values(by).forEach(l=>l.sort((a,b)=>(b.k!=='none')-(a.k!=='none')));",
     "const gr=e=>window.TGW_GEAR&&e.eq.some(k=>k!=='silla'&&k!=='cama')?1:0;Object.values(by).forEach(l=>l.sort((a,b)=>gr(b)-gr(a)||(b.k!=='none')-(a.k!=='none')));")
 CUEST = open('cuestionario.html', encoding='utf-8').read()
-sub('</body>', extra_html.replace('@@VER@@', VER_TXT) + CUEST + '</body>')
+# serie y lado en grande durante el ejercicio guiado
+SERIE = open('serie-lado.html', encoding='utf-8').read()
+sub('</body>', extra_html.replace('@@VER@@', VER_TXT) + CUEST + SERIE + '</body>')
 
 if HIDE_FUERZA:
     sub('<button type="button" id="mF">', '<button type="button" id="mF" hidden style="display:none">')
