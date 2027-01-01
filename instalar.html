@@ -1,0 +1,158 @@
+<!-- Instalar la app (1 ene 2027): pantalla propia al abrir la web por primera vez, antes de las preguntas, con los pasos de cada móvil.
+     iPhone: una web no puede lanzar la instalación, así que se enseña la guía de Compartir > «Añadir a pantalla de inicio».
+     Android con Chrome: botón que instala. Brave, Firefox y DuckDuckGo: se manda a Chrome. Si ya está instalada, no sale nada. -->
+<div class="tgin" id="tgIn" hidden role="dialog" aria-modal="true" aria-labelledby="tgInH">
+  <div class="tginb">
+    <img class="tginic" src="icon-192.png" alt="" width="84" height="84">
+    <h2 id="tgInH">Instala la app en tu móvil</h2>
+    <p class="tginl" id="tgInL"></p>
+    <button type="button" class="tgingo" id="tgInGo" hidden>Instalar ahora</button>
+    <ol class="tgins" id="tgInS"></ol>
+    <div class="tginx" id="tgInX" hidden>
+      <a class="tgingo" id="tgInCh" href="#" hidden>Abrir en Chrome</a>
+      <button type="button" class="tginalt" id="tgInCp">Copiar la dirección</button>
+      <p class="tginu" id="tgInU"></p>
+    </div>
+    <p class="tginn" id="tgInN" hidden></p>
+    <button type="button" class="tginalt" id="tgInNo">Ahora no, seguir en el navegador</button>
+  </div>
+</div>
+<style id="instalar">
+.tgin{position:fixed;inset:0;z-index:11500;overflow:auto;background:var(--bg,#11190f);color:var(--ink,#eef2e8);-webkit-overflow-scrolling:touch}
+.tgin[hidden]{display:none}
+.tginb{max-width:520px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;box-sizing:border-box}
+.tginic{width:84px;height:84px;border-radius:20px;justify-self:center}
+.tginb h2{margin:0;font:700 30px/1.08 var(--disp,sans-serif);text-transform:uppercase;letter-spacing:.02em;text-align:center}
+.tginl{margin:0;font-size:18px;line-height:1.5;text-align:center}
+.tgins{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:tgin}
+.tgins:empty{display:none}
+.tgins li{counter-increment:tgin;display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:center;padding:14px;border-radius:16px;border:2px solid var(--line,#2f3d2f);background:var(--card,#1c271d);font-size:18px;line-height:1.4}
+.tgins li::before{content:counter(tgin);width:38px;height:38px;border-radius:50%;background:#AAC811;color:#11190f;display:grid;place-items:center;font:800 20px/1 var(--body,system-ui)}
+.tgins li b{color:#AAC811;font-weight:700}
+.tgins li small{display:block;margin-top:4px;font-size:15px;line-height:1.4;color:var(--mute,#a3b09b)}
+.tgins svg{width:26px;height:26px;vertical-align:-6px;margin:0 2px;color:#AAC811}
+.tgingo,.tginalt{min-height:58px;width:100%;box-sizing:border-box;border-radius:16px;font:700 20px/1.2 var(--body,system-ui);padding:12px 18px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.tgingo{background:#AAC811;color:#11190f;border:2px solid #AAC811}
+.tgingo[hidden],.tginx[hidden],.tginn[hidden],.tginalt[hidden]{display:none}
+.tginalt{background:transparent;color:var(--ink,#eef2e8);border:2px solid var(--line,#2f3d2f);font-size:18px}
+.tginx{display:grid;gap:10px}
+.tginu{margin:0;padding:12px;border-radius:12px;border:1px dashed var(--line,#2f3d2f);font:600 16px/1.4 ui-monospace,monospace;text-align:center;word-break:break-all;-webkit-user-select:all;user-select:all}
+.tginn{margin:0;font-size:16px;line-height:1.5;color:var(--mute,#a3b09b);padding:12px 14px;border-radius:14px;border:1px solid var(--line,#2f3d2f);background:var(--card,#1c271d)}
+/* mientras está abierta, la etiqueta de la versión no tapa los botones */
+body:has(#tgIn:not([hidden])) .tgver{display:none!important}
+/* quien ya tenía su plan hecho en el navegador ve un aviso arriba en vez de la pantalla entera */
+.tgbn{display:flex;align-items:center;gap:8px;margin:10px 12px 0;padding:8px 8px 8px 14px;border-radius:16px;border:2px solid #AAC811;background:rgba(170,200,17,.14);color:var(--ink,#eef2e8)}
+.tgbn[hidden]{display:none}
+.tgbn button{font:700 16px/1.2 var(--body,system-ui);cursor:pointer;border:0;background:none;color:inherit}
+.tgbn .tgbo{flex:1;min-height:44px;text-align:left;padding:4px 0}
+.tgbn .tgbo u{color:#AAC811;text-underline-offset:3px}
+.tgbn .tgbx{flex:0 0 44px;height:44px;border-radius:50%;font-size:20px;color:var(--mute,#a3b09b)}
+</style>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var ov=$('tgIn');if(!ov)return;
+  var KEY='tgwc_inst_1';
+  var ua=navigator.userAgent||'';
+  var standalone=(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;
+  var ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var android=!ios&&/android/i.test(ua);
+  /* iPhone: Chrome, Firefox y Edge tienen «Añadir a pantalla de inicio» en su menú Compartir; los navegadores de dentro de otras apps (Instagram, Facebook…) no */
+  var iosOtro=ios&&/CriOS|FxiOS|EdgiOS/i.test(ua);
+  var iosApp=ios&&!iosOtro&&(/FBAN|FBAV|FB_IAB|Instagram|Line\/|GSA\/|Twitter|LinkedInApp|TikTok|musical_ly/i.test(ua)||!/Safari/i.test(ua));
+  /* Android: Brave, Firefox y DuckDuckGo solo crean un acceso directo con su símbolo encima del icono */
+  var otro=android&&(!!navigator.brave||/Firefox|DuckDuckGo/i.test(ua));
+  var URLAPP=location.origin+location.pathname.replace(/index\.html$/,'');
+  var dp=null,hecho=false;
+  var SH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>';
+  var PL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  function visto(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+  function marcar(){try{localStorage.setItem(KEY,'1')}catch(e){}}
+  function conPlan(){try{return typeof S!=='undefined'&&!!(S.ob&&S.ob.v)}catch(e){return false}}
+
+  function pinta(){
+    var L=$('tgInL'),O=$('tgInS'),go=$('tgInGo'),x=$('tgInX'),n=$('tgInN'),no=$('tgInNo'),ch=$('tgInCh'),p=[];
+    go.hidden=true;x.hidden=true;n.hidden=true;ch.hidden=true;no.textContent='Ahora no, seguir en el navegador';
+    L.textContent='Tendrás su icono en la pantalla de inicio y se abrirá a pantalla completa, como cualquier otra aplicación. Es gratis y no hace falta ninguna tienda de aplicaciones.';
+    var datos=conPlan()?'Importante: la app instalada empieza de cero. El plan y las marcas que ya tienes en este navegador no pasan a ella.'
+                       :'Hazlo ahora, antes de contestar las preguntas: lo que guardes en el navegador no pasa a la app instalada.';
+    if(hecho){
+      L.textContent='Ya está instalada. Cierra esta página y ábrela desde el icono «Cuerpo y Mente» de tu pantalla de inicio.';
+      no.textContent='Seguir aquí';
+    }else if(iosApp){
+      L.textContent='Estás viendo esta página dentro de otra aplicación, y desde aquí no se puede instalar. Ábrela en Safari y sigue los pasos que verás allí.';
+      p=['Pulsa <b>Copiar la dirección</b>, aquí debajo.','Abre <b>Safari</b> y pega la dirección en la barra de arriba.'];
+      x.hidden=false;
+    }else if(ios){
+      p=[iosOtro?'Pulsa el botón <b>Compartir</b> '+SH+', arriba, junto a la dirección.'
+               :'Pulsa el botón <b>Compartir</b> '+SH+' de Safari.<small>Si no lo ves, pulsa antes los tres puntos <b>···</b> que hay junto a la dirección y después «Compartir».</small>',
+         'Baja por la lista y pulsa <b>Añadir a pantalla de inicio</b> '+PL+'<small>Si no aparece, pulsa «Ver más» o la flecha para ver más opciones.</small>',
+         'Pulsa <b>Añadir</b>, arriba a la derecha.<small>Si ves la opción «Abrir como app web», déjala activada.</small>',
+         'Cierra Safari y abre la app desde su icono, <b>Cuerpo y Mente</b>.'];
+      if(iosOtro)p[3]='Cierra el navegador y abre la app desde su icono, <b>Cuerpo y Mente</b>.';
+      n.textContent=datos;n.hidden=false;
+      no.textContent='Ahora no, seguir en el navegador';
+    }else if(otro){
+      L.textContent='Con este navegador el icono sale con el símbolo del navegador encima. Para instalarla bien, ábrela en Chrome.';
+      p=['Pulsa <b>Abrir en Chrome</b>.<small>Si no se abre, copia la dirección y pégala en Chrome.</small>','En Chrome, pulsa <b>Instalar ahora</b>.'];
+      ch.href='intent://'+URLAPP.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+      ch.hidden=false;x.hidden=false;
+      n.textContent=datos;n.hidden=false;
+    }else if(dp){
+      go.hidden=false;
+      p=['Pulsa <b>Instalar ahora</b>.','Confirma con <b>Instalar</b> en la ventana que se abre.','Ábrela desde su icono, <b>Cuerpo y Mente</b>.'];
+    }else if(android){
+      p=['Pulsa los <b>tres puntos ⋮</b> del navegador, arriba a la derecha.','Elige <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.','Confirma con <b>Instalar</b> y ábrela desde su icono, <b>Cuerpo y Mente</b>.'];
+    }else{
+      L.textContent='Esta app está pensada para el móvil. Abre esta misma dirección en tu iPhone o en tu Android y verás los pasos para instalarla.';
+      p=['En el <b>iPhone</b>: ábrela en Safari, pulsa Compartir '+SH+' y «Añadir a pantalla de inicio».','En <b>Android</b>: ábrela en Chrome y pulsa «Instalar ahora».','En el <b>ordenador</b>: en Chrome o Edge, pulsa el icono de instalar que sale en la barra de la dirección.'];
+      x.hidden=false;no.textContent='Seguir en el navegador';
+    }
+    O.innerHTML=p.map(function(t){return '<li><span>'+t+'</span></li>'}).join('');
+    $('tgInU').textContent=URLAPP.replace(/^https?:\/\//,'');
+  }
+  function abrir(){pinta();ov.hidden=false;ov.scrollTop=0}
+  function cerrar(){ov.hidden=true;marcar();if(bn)bn.hidden=true}
+  window.tgwcInstalar=abrir;
+
+  $('tgInNo').addEventListener('click',cerrar);
+  $('tgInGo').addEventListener('click',function(){
+    if(!dp)return;var e=dp;dp=null;
+    try{e.prompt();e.userChoice.then(function(r){if(r&&r.outcome==='accepted'){hecho=true}pinta();pie()},function(){pinta();pie()})}catch(err){pinta();pie()}
+  });
+  $('tgInCp').addEventListener('click',function(){
+    var b=this,ok=function(){b.textContent='Dirección copiada';setTimeout(function(){b.textContent='Copiar la dirección'},2500)};
+    var viejo=function(){try{var t=document.createElement('textarea');t.value=URLAPP;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,999);var r=document.execCommand('copy');document.body.removeChild(t);if(r)ok()}catch(e){}};
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(URLAPP).then(ok,viejo)}else viejo()}catch(e){viejo()}
+  });
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(otro)return;dp=e;if(!ov.hidden)pinta();pie()});
+  window.addEventListener('appinstalled',function(){hecho=true;dp=null;if(!ov.hidden)pinta();if(bn)bn.hidden=true;pie()});
+
+  /* al final de la pantalla principal queda siempre el botón que vuelve a abrir esta guía */
+  function pie(){
+    var box=$('tgInst'),t=$('tgInstT'),b=$('tgInstB');if(!box||!t||!b)return;
+    if(standalone){box.hidden=true;return}
+    box.hidden=false;b.hidden=false;
+    t.textContent=hecho?'Ya está instalada: ábrela desde el icono «Cuerpo y Mente» de tu pantalla de inicio.':'Puedes instalarla para abrirla desde un icono, como una aplicación más.';
+    b.textContent=hecho?'Ver los pasos otra vez':'Instalar la app en mi móvil';
+  }
+  var pb=$('tgInstB');if(pb)pb.addEventListener('click',abrir);
+  pie();
+
+  /* aviso de arriba para quien ya tiene su plan en el navegador */
+  var bn=null;
+  function aviso(){
+    var top=document.querySelector('header.top');if(!top||!top.parentNode)return;
+    bn=document.createElement('div');bn.className='tgbn';bn.id='tgBn';
+    bn.innerHTML='<button type="button" class="tgbo">📲 Instala la app en tu móvil. <u>Ver cómo</u></button><button type="button" class="tgbx" aria-label="Quitar este aviso">✕</button>';
+    top.parentNode.insertBefore(bn,top.nextSibling);
+    bn.querySelector('.tgbo').addEventListener('click',abrir);
+    bn.querySelector('.tgbx').addEventListener('click',function(){bn.hidden=true;marcar()});
+  }
+
+  if(standalone)return;
+  var forzar=/[?&]instalar\b/.test(location.search);
+  if(forzar)abrir();
+  else if(!visto()){if(conPlan())aviso();else abrir()}
+})();
+</script>

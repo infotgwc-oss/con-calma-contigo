@@ -158,7 +158,7 @@ sub("const w=$('#hola');if(!w||S.nm)return;", "const w=$('#hola');if(1||!w||S.nm
 sub('<p class="foot" id="sync">Tus pesos y marcas se guardan en este dispositivo.</p>',
  '<p class="foot" id="sync">Tus datos se guardan solo en este dispositivo. La aplicación no recoge ni envía información personal.</p>\n'
  '<section class="tgbox" id="tgBox" aria-label="Instalar y uso sin conexión">\n'
- '  <div class="tgi" id="tgInst" hidden><p id="tgInstT"></p><button type="button" class="cusbtn" id="tgInstB" hidden>Instalar en mi móvil</button></div>\n'
+ '  <div class="tgi" id="tgInst" hidden><p id="tgInstT"></p><button type="button" class="cusbtn" id="tgInstB" hidden>Instalar la app en mi móvil</button></div>\n'
  '  <button type="button" class="cusbtn" id="tgOff">Guardar las sesiones para usar sin conexión</button>\n'
  '  <p class="tgm" id="tgOffM">Las sesiones no van dentro de la app: cada una se descarga la primera vez que la escuchas y se queda guardada. Con este botón, que es opcional, las bajas todas de una vez (unos @@MB@@ MB, mejor con wifi).</p>\n'
  '  <button type="button" class="cusbtn" id="tgRedo">Rehacer mi plan</button>\n'
@@ -214,22 +214,7 @@ extra_html = '''
   $('tgAviso').addEventListener('click',function(){av.hidden=false});
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
-  /* instalar */
-  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
-  var inst=$('tgInst'),instT=$('tgInstT'),instB=$('tgInstB'),dp=null;
-  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  /* Brave, Firefox y DuckDuckGo en Android solo crean un acceso directo, y Android le pone encima el símbolo del navegador */
-  var otro=!ios&&/android/i.test(navigator.userAgent)&&(!!navigator.brave||/Firefox|DuckDuckGo/i.test(navigator.userAgent));
-  var avisoNav='Para que el icono salga limpio, sin el símbolo del navegador, abre esta misma dirección en Chrome e instálala desde allí. Hazlo antes de empezar: lo que guardes en este navegador no pasa a Chrome.';
-  if(!standalone){
-    inst.hidden=false;
-    if(ios){instT.textContent='Para tenerla como una aplicación: pulsa el botón Compartir (el cuadrado con una flecha) y elige «Añadir a pantalla de inicio». Así tus datos se conservan.'}
-    else if(otro){instT.textContent=avisoNav}
-    else{instT.textContent='Puedes instalarla para abrirla como una aplicación más: menú del navegador (tres puntos) y «Instalar aplicación» o «Añadir a pantalla de inicio».'}
-  }
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(!standalone){inst.hidden=false;instT.textContent=otro?avisoNav:'Instálala para abrirla como una aplicación más.';instB.hidden=otro}});
-  instB.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;instB.hidden=true})});
-  window.addEventListener('appinstalled',function(){inst.hidden=true});
+  /* instalar: la pantalla con los pasos, el botón de Android y este aviso del final van en instalar.html */
 
   /* sin conexión */
   var off=$('tgOff'),offM=$('tgOffM'),busy=false;
@@ -266,7 +251,9 @@ sub("Object.values(by).forEach(l=>l.sort((a,b)=>(b.k!=='none')-(a.k!=='none')));
 CUEST = open('cuestionario.html', encoding='utf-8').read()
 # serie y lado en grande durante el ejercicio guiado
 SERIE = open('serie-lado.html', encoding='utf-8').read()
-sub('</body>', extra_html.replace('@@VER@@', VER_TXT) + CUEST + SERIE + '</body>')
+# instalar la app: pantalla con los pasos de cada móvil, antes de las preguntas
+INST = open('instalar.html', encoding='utf-8').read()
+sub('</body>', extra_html.replace('@@VER@@', VER_TXT) + CUEST + SERIE + INST + '</body>')
 
 if HIDE_FUERZA:
     sub('<button type="button" id="mF">', '<button type="button" id="mF" hidden style="display:none">')
