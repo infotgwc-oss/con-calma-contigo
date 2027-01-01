@@ -45,6 +45,10 @@
 .eqgen button{min-height:54px;border-radius:14px;font:700 17px/1.2 var(--body,system-ui);padding:10px 14px;cursor:pointer;border:2px solid var(--accent,#aac811);background:var(--accent,#aac811);color:#11190f}
 .eqgen #eqGenNo{background:transparent;color:var(--ink,#eef2e8);border-color:var(--line,#2f3d2f)}
 .eqgen.hot p{border-color:var(--accent,#aac811)}
+body:has(#cfgSheet:not([hidden])) .fab,body:has(#cfgSheet:not([hidden])) .tgver{display:none!important}
+.sheet.first .sh button,.sheet.first>.mut,.sheet.first>.sugbtn{display:none}
+.eqfirst{margin:0;font-size:18px;line-height:1.5;color:var(--ink,#eef2e8)}
+.eqfirst[hidden]{display:none}
 .obalt{background:transparent!important;color:var(--ink,#eef2e8)!important;border:2px solid var(--line,#2f3d2f)!important}
 </style>
 <script>
@@ -217,17 +221,9 @@
     var P=prof(A),zon=A.zon.slice(),hoy=new Date().toISOString().slice(0,10);
     var fit=P.p==='F';
     setDS(fit);
-    if(!keep){
-      var eq={}; for(var k in S.eq)eq[k]=0;
-      if(fit){
-        eq.silla=1;
-        if(A.mat==='material'){(A.eq||[]).forEach(function(q){eq[q]=1})}
-      }else{eq.silla=P.p==='A'?0:1; if(P.p==='D'){eq.esterilla=1}}
-      eq.cama=1;S.eq=Object.assign(S.eq||{},eq);
-    }else if(fit){
-      A.eq=EQ.filter(function(q){return S.eq[q[0]]}).map(function(q){return q[0]});
-      A.mat=A.eq.some(function(q){return q!=='cama'&&q!=='silla'})?'material':'cuerpo';
-    }
+    /* el material es siempre el marcado en «Mi material» (1 ene: la primera vez se elige ahí, justo después de las preguntas) */
+    A.eq=EQ.filter(function(q){return S.eq[q[0]]}).map(function(q){return q[0]});
+    A.mat=A.eq.some(function(q){return q!=='cama'&&q!=='silla'})?'material':'cuerpo';
     var old=keep?(S.sv||{}):{};
     S.sv={};S.svOn={};
     if(!keep){delete S.cus;delete S.cue}
@@ -278,13 +274,13 @@
     mat:{t:'¿Con qué material cuentas?',noauto:1,o:[['cuerpo','Solo mi cuerpo'],['material','Tengo material']]},
     zon:{t:'¿Qué zonas quieres mejorar o cuidar?',x:'Prepararemos movilidad, estiramientos, ejercicios de postura y fortalecimiento para esas zonas.',multi:1,o:[['cuello','Cuello'],['hombros','Hombros'],['columna','Columna (espalda alta y baja)'],['cadera','Cadera'],['rodillas','Rodillas'],['manos','Manos y muñecas'],['pies','Pies y tobillos'],['ninguna','Ninguna en especial']],nota:'Si tienes un dolor fuerte, que va a más o que aparece de repente, consúltalo con tu médico antes de hacer ejercicio.'},
     min:{t:'¿Cuánto tiempo quieres dedicar cada día?',x:'Lo importante es hacer algo todos los días, aunque sea poco. Siempre podrás cambiarlo.',grid:1,o:[[15,'15 minutos'],[30,'30 minutos'],[45,'45 minutos'],[60,'1 hora']]},
-    fin:{}
+    eq:{},fin:{}
   };
   function seq(){
     var m=A.mov,l=['intro','mov'];
     if(m==='silla'||m==='apoyo')l.push('sil');
-    if(m==='algo'||m==='reg'){l.push('int','mat')}else{l.push('cai')}
-    l.push('zon','min','fin');return l;
+    if(m==='algo'||m==='reg'){l.push('int')}else{l.push('cai')}
+    l.push('zon','min','eq','fin');return l;
   }
   function key(){return seq()[step]}
   var EQSEL=null;
@@ -300,7 +296,7 @@
     if(k==='intro')return ok0;
     if(k==='zon')return A.zon.length>0;
     if(k==='mat')return A.mat==='cuerpo'||(A.mat==='material'&&A.eq.length>0);
-    if(ST[k].o)return A[k]!==null&&A[k]!==undefined;
+    if(ST[k]&&ST[k].o)return A[k]!==null&&A[k]!==undefined;
     return true;
   }
   function draw(){
@@ -309,6 +305,7 @@
     $('obBack').hidden=step===0;
     $('obO').className='obo'+(s.grid?' grid2':'');
     document.querySelector('.obf').className='obf'+(step===0?' solo':'');
+    if(k==='eq'){openEq();return}
     if(k==='fin'){finish();return}
     dots();
     $('obT').textContent=s.t;
@@ -362,6 +359,7 @@
       txt='Todos los días, '+tm+'. Empezamos con '+PROFILE_TXT[R.p]+', movilidad y estiramientos'+(z?' para '+z:'')+', y fortalecimiento suave. Cuando te sientas cómodo, subiremos poco a poco.';
       if(A.cai==='caida'||A.cai==='varias')txt+=' Haremos los ejercicios con apoyo y sentado. Si puedes, pide a alguien que esté cerca al principio.';
     }
+    var gt=gearTxt(R);if(gt){txt+=' '+gt}
     $('obX').textContent=txt;
     var o=$('obO');o.innerHTML='';o.className='obo';
     var b=document.createElement('button');b.type='button';b.textContent='Cambiar mis respuestas';b.className='obalt';
@@ -383,6 +381,7 @@
   function close(){ov.hidden=true;document.body.style.overflow='';try{window.scrollTo(0,0)}catch(e){}}
   function open(from){
     if(from===1){A={mov:null,sil:null,cai:null,zon:[],min:null,int:null,mat:null,eq:[]};}
+    eqPre=false;
     step=from||0;ov.hidden=false;document.body.style.overflow='hidden';draw();
   }
   window.tgwcPlan=function(){var o=S.ob;if(o){A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).slice(),min:o.min,int:o.int||null,mat:o.mat||null,eq:(o.eq||[]).slice()}}ok0=true;open(1)};
@@ -397,21 +396,52 @@
   window.tgwcRegen=function(){ /* devuelve el texto del resultado, o null si aún no hay plan */
     var o=S.ob;if(!o||!o.v)return null;
     A={mov:o.mov,sil:o.sil,cai:o.cai,zon:(o.zon||[]).filter(function(z){return z!=='ninguna'}),min:o.min,int:o.int||null,mat:o.mat||null,eq:(o.eq||[]).slice()};
-    var P=build(true),use=gearUse(),si=[],no=[];
+    var P=build(true),g=gearTxt(P,1);
+    return 'Listo: tienes entrenos nuevos para los 7 días.'+(g?' '+g:'');
+  };
+  function gearTxt(P,redo){ /* qué material usan los entrenos generados y cuál no tiene ejercicios para este plan */
+    var use=gearUse(),si=[],no=[],t=[];
     EQ.forEach(function(q){var k=q[0];if(!S.eq[k]||k==='manc10'||k==='cinta'||k==='cama'||k==='silla')return;
       if(use[k])si.push(q[1]+' ('+use[k]+(use[k]===1?' ejercicio)':' ejercicios)'));else no.push(q[1])});
-    var t='Listo: tienes entrenos nuevos para los 7 días.';
-    if(si.length)t+=' Usan: '+si.join(', ')+'.';
-    if(no.length)t+=' Para tu plan actual no hay ejercicios con: '+no.join(', ')+'.';
-    if(S.eq.esterilla&&!floorOK(P))t+=' No se añaden ejercicios en el suelo'+(P.p==='A'?' porque tu plan es en la cama':' porque indicaste caídas recientes o que necesitas ayuda para levantarte')+'. Si ha cambiado, pulsa «Rehacer mi plan».';
-    return t;
-  };
+    if(si.length)t.push((redo?'Usan: ':'Tus entrenos usan: ')+si.join(', ')+'.');
+    if(no.length)t.push('Para tu plan actual no hay ejercicios con: '+no.join(', ')+'.');
+    if(S.eq.esterilla&&!floorOK(P))t.push('No se añaden ejercicios en el suelo'+(P.p==='A'?' porque tu plan es en la cama':' porque indicaste caídas recientes o que necesitas ayuda para levantarte')+'.'+(redo?' Si ha cambiado, pulsa «Rehacer mi plan».':''));
+    return t.join(' ');
+  }
+  /* ---------- paso «Mi material» del cuestionario (1 ene): después de las preguntas se abre la hoja de material y el plan se crea con lo marcado ---------- */
+  var eqPre=false,FIRST=false,eqSet=null;
+  function openEq(){
+    var sh=$('cfgSheet'),b=$('eqGenB');
+    if(!sh||!b||!eqSet){step++;draw();return} /* sin hoja de material: se crea el plan directamente */
+    if(!eqPre){eqPre=true;
+      if(!S.ob||!S.ob.v){ /* primera vez: nada marcado salvo lo que hay en cualquier casa */
+        var P=prof(A);for(var k in S.eq)S.eq[k]=0;
+        S.eq.cama=1;S.eq.silla=P.p==='A'?0:1;if(P.p==='D')S.eq.esterilla=1;
+        try{save()}catch(e){}
+      }
+    }
+    FIRST=true;ov.hidden=true;document.body.style.overflow='';
+    var f=$('eqFirst');
+    if(!f){f=document.createElement('p');f.id='eqFirst';f.className='eqfirst';var hd=sh.querySelector('.sh');hd.parentNode.insertBefore(f,hd.nextSibling)}
+    f.textContent='Último paso: marca el material que tienes. Con tus respuestas y este material preparamos tus entrenos. Si no tienes nada, pulsa el botón de abajo y el plan se hará con tu propio cuerpo. Podrás cambiarlo cuando quieras.';
+    f.hidden=false;sh.classList.add('first');
+    try{drawCfg()}catch(e){}
+    sh.hidden=false;sh.scrollTop=0;eqSet(4);
+  }
+  function closeEq(n){ /* n=1: crear el plan · n=-1: volver a las preguntas */
+    var sh=$('cfgSheet'),f=$('eqFirst');FIRST=false;
+    sh.classList.remove('first');sh.hidden=true;if(f)f.hidden=true;eqSet(0);
+    ov.hidden=false;document.body.style.overflow='hidden';go(n);
+  }
   (function(){
     var box=$('eqGen'),b=$('eqGenB'),no=$('eqGenNo'),m=$('eqGenM'),sh=$('cfgSheet');if(!box||!b||!sh)return;
     var st=0;
-    function set(n,txt){st=n;m.textContent=txt||'';m.hidden=!txt;box.className='eqgen'+(n===1?' ask':n===3?' hot':'');no.hidden=n!==1;
-      b.textContent=n===1?'Sí, generar':n===2?'Ver el entreno de hoy':'✨ Generar entrenos nuevos con este material'}
+    function set(n,txt){st=n;m.textContent=txt||'';m.hidden=!txt;box.className='eqgen'+(n===1?' ask':n===3?' hot':'');no.hidden=n!==1&&n!==4;
+      no.textContent=n===4?'Atrás':'Cancelar';
+      b.textContent=n===4?'Crear mi plan con este material':n===1?'Sí, generar':n===2?'Ver el entreno de hoy':'✨ Generar entrenos nuevos con este material'}
+    eqSet=set;
     b.addEventListener('click',function(){
+      if(FIRST){closeEq(1);return}
       if(st===2){sh.hidden=true;set(0);try{window.scrollTo(0,0)}catch(e){}return}
       if(st!==1){
         if(!S.ob||!S.ob.v){sh.hidden=true;window.tgwcPlan();return}
@@ -420,8 +450,8 @@
       if(t)set(2,t);else set(0,'No se han podido generar. Prueba con «Rehacer mi plan».');
       try{drawCfg()}catch(e){}
     });
-    no.addEventListener('click',function(){set(0)});
-    sh.addEventListener('click',function(e){var q=e.target.closest&&e.target.closest('[data-eq]');if(q&&st!==1)setTimeout(function(){set(3,'Has cambiado tu material. Pulsa el botón para que tus entrenos lo usen.')},0)});
+    no.addEventListener('click',function(){if(FIRST){closeEq(-1);return}set(0)});
+    sh.addEventListener('click',function(e){var q=e.target.closest&&e.target.closest('[data-eq]');if(q&&st!==1&&!FIRST)setTimeout(function(){set(3,'Has cambiado tu material. Pulsa el botón para que tus entrenos lo usen.')},0)});
     var cb=document.getElementById('cfgBtn');if(cb)cb.addEventListener('click',function(){set(0)});
   })();
   var redo=$('tgRedo');if(redo)redo.addEventListener('click',function(){window.tgwcPlan()});
